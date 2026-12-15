@@ -151,7 +151,7 @@ function hear(i){
   r.onerror=()=>{S.toast='Не удалось распознать. Проверьте доступ к микрофону';render()};
   S.toast='Говорите…';render();try{r.start()}catch(x){}
 }
-function norm(){const u=S.u;u.seen=u.seen??u.xp;u.classes=u.classes||[];u.friends=u.friends||[];u.role=u.role||'student';u.langs=u.langs||[]}
+function norm(){const u=S.u;u.seen=u.seen??u.xp;u.classes=u.classes||[];u.friends=u.friends||[];u.role=u.role||'student';u.langs=(u.langs||[]).filter(l=>l!=='uz');if(u.lang==='uz')u.lang=''}
 async function initDb(){try{if(!window.claude)return;const us=await claude.use('user'),d=await claude.use('db');if(!us||!d)return;S.id=await us.id();if(!S.id)return;S.db=d;sync()}catch(e){}}
 async function sync(){if(!S.db||!S.u)return;const u=S.u;try{await S.db.doc('profiles/'+S.id).set({...JSON.parse(JSON.stringify(u)),nickl:u.nick.toLowerCase(),lessons:tot(u),words:tot(u)*4,photo:okImg(u.photo)?u.photo:'',t:Date.now()})}catch(e){}}
 async function loadRank(){
@@ -206,6 +206,26 @@ async function auth(){
 function newMemo(){const L=S.u.lang,B=base(),ids=shuf(WD.map((_,i)=>i)).slice(0,6);return{cards:shuf(ids.flatMap(id=>[{id,t:WD[id][LG[L].i],l:L},{id,t:WD[id][LG[B].i],l:B}])),open:[],found:[],moves:0,lock:false,done:false}}
 function memoHTML(){const g=S.mg;const cs=g.cards.map((c,k)=>{const sh=g.open.includes(k)||g.found.includes(k);return`<button class="opt ${g.found.includes(k)?'ok':''}" data-a="mflip" data-v="${k}" dir="${dir(c.l)}" style="min-height:64px;margin:0;padding:8px">${sh?esc(c.t):'?'}</button>`}).join('');
 return`<div class="row"><h1>Пары</h1><button class="say" data-a="home">Назад</button></div><p class="mut">Найдите слово и его перевод. Ходов: ${g.moves}</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">${cs}</div>`+(g.done?`<div class="card c"><h2>Готово!</h2><p>Ходов: ${g.moves}. +15 очков</p></div><button class="btn" data-a="memo">Сыграть ещё</button>`:'')}
+const GR={
+en:[{t:'Имя существительное (Noun)',x:['Существительное называет человека, предмет, место или идею: teacher, book, city, love.','Во множественном числе обычно добавляется -s: book → books, cat → cats.','Исключения нужно запомнить: child → children, man → men, woman → women.'],q:[{p:'Какое слово — существительное?',o:['run','book','quickly'],a:1},{p:'Множественное число от cat:',o:['cats','cates','cat’s'],a:0},{p:'Множественное число от child:',o:['childs','children','childen'],a:1}]},
+{t:'Артикли a / an',x:['Артикль a ставится перед словом, которое начинается с согласного звука: a book, a dog.','Артикль an ставится перед гласным звуком: an apple, an egg.','Важен звук, а не буква: an hour (h не читается), a university (звук «ю»).'],q:[{p:'___ apple',o:['a','an'],a:1},{p:'___ dog',o:['a','an'],a:0},{p:'___ hour',o:['a','an'],a:1}]},
+{t:'Глагол to be',x:['Глагол to be («быть») меняется по лицам: I am, you are, he / she / it is, we are, they are.','Пример: She is a teacher. They are friends.'],q:[{p:'She ___ a teacher.',o:['am','is','are'],a:1},{p:'I ___ happy.',o:['am','is','are'],a:0},{p:'They ___ friends.',o:['am','is','are'],a:2}]}],
+ru:[{t:'Род имён существительных',x:['В русском языке три рода: мужской (стол, дом), женский (книга, мама), средний (окно, море).','Подсказка по окончанию: -а / -я обычно женский род, -о / -е средний, нулевое окончание обычно мужской.'],q:[{p:'Какого рода слово «окно»?',o:['мужской','женский','средний'],a:2},{p:'Какого рода слово «книга»?',o:['мужской','женский','средний'],a:1},{p:'Какого рода слово «дом»?',o:['мужской','женский','средний'],a:0}]},
+{t:'Множественное число',x:['Чаще всего окончание меняется: стол → столы, книга → книги, окно → окна.','После г, к, х, ж, ш, ч, щ пишется -и: книги, ночи.'],q:[{p:'Множественное число от «стол»:',o:['столы','столов','стола'],a:0},{p:'Множественное число от «книга»:',o:['книгы','книги','книгов'],a:1},{p:'Множественное число от «окно»:',o:['окны','окна','окон'],a:1}]}],
+ar:[{t:'Определённый артикль ال',x:['В арабском языке нет неопределённого артикля: كتاب значит «книга» или «какая-то книга».','Чтобы сделать слово определённым, в начало добавляют ال: كتاب → الكتاب («эта книга»).'],q:[{p:'Что показывает приставка ال?',o:['определённость','множественное число','отрицание'],a:0},{p:'Как сделать слово بيت (дом) определённым?',o:['البيت','بيتال','لبيت'],a:0}]},
+{t:'Мужской и женский род',x:['Многие слова женского рода заканчиваются на букву ة (та марбута).','Пример: طالب («студент») → طالبة («студентка»).'],q:[{p:'Какая буква чаще всего показывает женский род?',o:['ة','ب','ك'],a:0},{p:'Как будет «студентка»?',o:['طالب','طالبة','طلاب'],a:1}]}]};
+function gramHTML(){const u=S.u,L=u.lang,list=GR[L]||[],g=S.gr;
+ if(!g){const d=(u.gd&&u.gd[L])||[];return`<div class="row"><h1>Мини-уроки</h1><button class="say" data-a="home">Назад</button></div><p class="mut">Короткое объяснение и упражнения.</p>`+list.map((x,i)=>`<button class="node ${d.includes(i)?'done':''}" data-a="gstart" data-v="${i}"><i>${d.includes(i)?'✓':i+1}</i><span><b>${esc(x.t)}</b></span></button>`).join('')}
+ const x=list[g.i],back='<button class="say" data-a="gram">К урокам</button>';
+ if(g.n<0)return`<div class="row"><h2>${esc(x.t)}</h2>${back}</div><div class="card">${x.x.map(p=>`<p dir="auto">${esc(p)}</p>`).join('')}</div><button class="btn" data-a="gnext">К упражнениям</button>`;
+ if(g.n>=x.q.length)return`<div class="card c"><h2>Урок пройден</h2><p class="big">${g.score} из ${x.q.length}</p><p class="mut">+${g.score*10+10} очков</p></div><button class="btn" data-a="gram">К урокам</button>`;
+ const q=x.q[g.n];
+ return`<div class="row"><span class="mut">Вопрос ${g.n+1} из ${x.q.length}</span>${back}</div><div class="card"><h2 dir="auto">${esc(q.p)}</h2>`+q.o.map((o,k)=>`<button class="opt ${g.pick!==null&&k===q.a?'ok':''} ${g.pick===k&&k!==q.a?'bad':''}" data-a="gpick" data-v="${k}" dir="auto">${esc(o)}</button>`).join('')+'</div>'+(g.pick!==null?'<button class="btn" data-a="gnext">Дальше</button>':'')}
+function newTF(){const B=base(),all=WD.map((_,i)=>i);return{n:0,score:0,pick:null,r:shuf(all).slice(0,8).map(id=>{const t=Math.random()<.5,o=shuf(all.filter(i=>i!==id))[0];return{id,t,sh:WD[t?id:o][LG[B].i]}})}}
+function tfHTML(){const g=S.tf,L=S.u.lang,B=base(),back='<button class="say" data-a="home">Назад</button>';
+ if(g.n>=g.r.length)return`<div class="row"><h1>Верно?</h1>${back}</div><div class="card c"><h2>Игра окончена</h2><p class="big">${g.score} из ${g.r.length}</p><p class="mut">+${g.score*5} очков</p></div><button class="btn" data-a="tf">Сыграть ещё</button>`;
+ const r=g.r[g.n],ok=g.pick!==null&&((g.pick===1)===r.t);
+ return`<div class="row"><h1>Верно?</h1>${back}</div><p class="mut">Вопрос ${g.n+1} из ${g.r.length}. Это правильный перевод?</p><div class="card c"><div class="big" dir="${dir(L)}">${esc(WD[r.id][LG[L].i])}</div><p class="mut">=</p><div class="big" dir="${dir(B)}">${esc(r.sh)}</div></div>`+(g.pick===null?'<div style="display:flex;gap:10px"><button class="btn" data-a="tfpick" data-v="1">Верно</button><button class="btn alt" data-a="tfpick" data-v="0">Неверно</button></div>':`<p class="card c" role="status"><b>${ok?'Правильно!':'Неверно.'}</b>${r.t?'':' Правильный перевод: '+esc(WD[r.id][LG[B].i])}</p><button class="btn" data-a="tfnext">Дальше</button>`)}
 function startLesson(i){S.les={i,step:'learn'};S.scr='lesson'}
 function startQ(ids,mode){S.q={ids,n:0,score:0,pick:null,opts:null,mode}}
 const AL={
@@ -256,10 +276,10 @@ function view(){
   ${S.mode==='up'?`<div class='tg'><button class='say' data-a='role' data-v='student' aria-pressed='${S.role==='student'}'>Я студент</button><button class='say' data-a='role' data-v='teacher' aria-pressed='${S.role==='teacher'}'>Я учитель</button></div>`:''}<label>Никнейм<input id="nick" autocomplete="username" maxlength="16" value="${esc(S.f.n||'')}"></label><label>Пароль<input id="pw" type="password" autocomplete="${S.mode==='up'?'new-password':'current-password'}"></label>
   <div class="err" role="alert">${S.err}</div><button class="btn" data-a="auth">${S.mode==='up'?'Создать аккаунт':'Войти'}</button>
   <p class="mut c" style="margin-top:14px">Аккаунт сохраняется в облаке: входите с любого устройства.</p>`;
-  if(S.scr==='pick')return`<h1>Привет, ${esc(u.nick)}!</h1><p class="mut">Какой язык хотите изучать?</p>`+Object.keys(LG).map(l=>`<button class="node" data-a="lang" data-v="${l}"><i>${l.toUpperCase()}</i><b dir="${dir(l)}">${LG[l].n}</b></button>`).join('');
+  if(S.scr==='pick')return`<h1>Привет, ${esc(u.nick)}!</h1><p class="mut">Какой язык хотите изучать?</p>`+Object.keys(LG).filter(l=>l!=='uz').map(l=>`<button class="node" data-a="lang" data-v="${l}"><i>${l.toUpperCase()}</i><b dir="${dir(l)}">${LG[l].n}</b></button>`).join('');
   if(S.scr==='home'){
     const d=u.done[u.lang]||[];
-    return`<div class="row"><h1>${LG[u.lang].n}</h1><button class="say" data-a="chlang">Сменить язык</button></div><p class="mut">Очки: ${u.xp}. Пройдено уроков: ${d.length} из ${TH.length}.</p>${goalCard()}<button class="node" data-a="memo"><i>🎮</i><span><b>Мини-игра: Пары</b><br><span class="mut">Найдите слово и перевод</span></span></button><h2 style="margin-top:14px">Алфавит</h2>`+alphaNodes()+`<h2 style="margin-top:18px">Слова</h2>`+
+    return`<div class="row"><h1>${LG[u.lang].n}</h1><button class="say" data-a="chlang">Сменить язык</button></div><p class="mut">Очки: ${u.xp}. Пройдено уроков: ${d.length} из ${TH.length}.</p>${goalCard()}<button class="node" data-a="memo"><i>🎮</i><span><b>Мини-игра: Пары</b><br><span class="mut">Найдите слово и перевод</span></span></button><button class="node" data-a="tf"><i>✔</i><span><b>Мини-игра: Верно?</b><br><span class="mut">Правильный ли перевод</span></span></button><button class="node" data-a="gram"><i>📖</i><span><b>Мини-уроки</b><br><span class="mut">Грамматика с упражнениями</span></span></button><h2 style="margin-top:14px">Алфавит</h2>`+alphaNodes()+`<h2 style="margin-top:18px">Слова</h2>`+
     TH.map((t,i)=>{const dn=d.includes(i),lk=i>0&&!d.includes(i-1);return`<button class="node ${dn?'done':''} ${lk?'lock':''}" ${lk?'disabled':''} data-a="les" data-v="${i}"><i>${dn?'✓':i+1}</i><span><b>Урок ${i+1}: ${t[0]}</b><br><span class="mut">4 слова и тест</span></span></button>`}).join('');
   }
   if(S.scr==='lesson'&&S.les.al){
@@ -276,6 +296,8 @@ function view(){
     return`<div class="card c"><h2>Урок пройден!</h2><p class="big">${S.q.score} из ${S.q.ids.length}</p><p class="mut">Очки: +${S.q.score*10+20}</p></div><button class="btn" data-a="home">К урокам</button>`;
   }
   if(S.scr==='memo'&&S.mg)return memoHTML();
+  if(S.scr==='gram')return gramHTML();
+  if(S.scr==='tf'&&S.tf)return tfHTML();
   if(S.scr==='team'){
     const tm=S.tm;
     if(!tm)return`<h1>Командная игра</h1><p class="mut">Один создаёт комнату, остальные входят по коду и отвечают на одни и те же вопросы.</p><button class="btn" data-a="mk">Создать комнату</button><input id="code" placeholder="Код комнаты" maxlength="8" inputmode="numeric"><button class="btn alt" data-a="jn">Войти по коду</button>`;
@@ -333,6 +355,13 @@ document.addEventListener('click',async e=>{
   else if(a==='addfr'){const n=$('#fn').value.trim();if(!n||!S.db)return;try{const qs=await S.db.collection('profiles').where('nickl','==',n.toLowerCase()).limit(1).get();if(qs.empty)S.rk.msg='Игрок не найден';else{const id=qs.docs[0].id;if(id===S.id)S.rk.msg='Это вы';else if(u.friends.includes(id))S.rk.msg='Уже в друзьях';else{u.friends.push(id);saveU();S.rk.msg='Друг добавлен'}}}catch(x){S.rk.msg='Не удалось добавить'}return loadRank()}
   else if(a==='memo'){S.mg=newMemo();S.scr='memo'}
   else if(a==='mflip'){const g=S.mg,k=+v;if(g.lock||g.done||g.open.includes(k)||g.found.includes(k))return;g.open.push(k);if(g.open.length===2){g.moves++;const[x,y]=g.open;if(g.cards[x].id===g.cards[y].id){g.found.push(x,y);g.open=[];snd('ok');if(g.found.length===g.cards.length){g.done=true;u.xp+=15;saveU();snd('win')}}else{g.lock=true;snd('bad');setTimeout(()=>{g.open=[];g.lock=false;render()},900)}}}
+  else if(a==='tf'){S.tf=newTF();S.scr='tf'}
+  else if(a==='tfpick'){const g=S.tf;if(g.pick!==null)return;g.pick=+v;const ok=(g.pick===1)===g.r[g.n].t;if(ok)g.score++;snd(ok?'ok':'bad')}
+  else if(a==='tfnext'){const g=S.tf;g.n++;g.pick=null;if(g.n>=g.r.length){u.xp+=g.score*5;saveU();snd('win')}}
+  else if(a==='gram'){S.gr=null;S.scr='gram'}
+  else if(a==='gstart'){S.gr={i:+v,n:-1,score:0,pick:null}}
+  else if(a==='gpick'){const g=S.gr,q=GR[u.lang][g.i].q[g.n];if(g.pick!==null)return;g.pick=+v;if(g.pick===q.a){g.score++;snd('ok')}else snd('bad')}
+  else if(a==='gnext'){const g=S.gr,x=GR[u.lang][g.i];if(g.n<0)g.n=0;else{g.n++;g.pick=null;if(g.n>=x.q.length){u.gd=u.gd||{};const d=u.gd[u.lang]||(u.gd[u.lang]=[]);if(!d.includes(g.i))d.push(g.i);u.xp+=g.score*10+10;saveU();snd('win')}}}
   else if(a==='auth'){return auth()}
   else if(a==='lang'){u.lang=v;if(!u.langs.includes(v))u.langs.push(v);saveU();S.scr='home'}
   else if(a==='chlang'){S.scr='pick'}
