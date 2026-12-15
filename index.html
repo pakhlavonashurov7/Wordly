@@ -138,7 +138,7 @@ function chkAch(){AC.forEach(a=>{if(!S.u.ach.includes(a[0])&&a[3](S.u)){S.u.ach.
 async function hp(p,s){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(s),iterations:100000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let AX;
 function tone(f,t0,d,ty,v){const o=AX.createOscillator(),g=AX.createGain(),t=AX.currentTime+t0;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AX.destination);o.start(t);o.stop(t+d)}
-function snd(k){try{AX=AX||new(window.AudioContext||window.webkitAudioContext)();if(AX.state==='suspended')AX.resume();
+async function snd(k){try{if(k!=='click'){try{speechSynthesis.cancel()}catch(e){}}const mk=()=>new(window.AudioContext||window.webkitAudioContext)();if(!AX||AX.state==='closed')AX=mk();if(AX.state!=='running'){const p=AX.resume();await Promise.race([p,new Promise(r=>setTimeout(r,250))]);if(AX.state!=='running'){AX=mk();try{AX.resume()}catch(e){}}}
   if(k==='click')tone(660,0,.06,'sine',.08);
   else if(k==='ok')[523,659,784].forEach((f,i)=>tone(f,i*.09,.22,'triangle',.18));
   else if(k==='bad'){tone(220,0,.22,'sawtooth',.1);tone(165,.12,.3,'sawtooth',.1)}
