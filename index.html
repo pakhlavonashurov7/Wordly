@@ -206,7 +206,7 @@ async function auth(){
 function newMemo(){const L=S.u.lang,B=base(),ids=shuf(WD.map((_,i)=>i)).slice(0,6);return{cards:shuf(ids.flatMap(id=>[{id,t:WD[id][LG[L].i],l:L},{id,t:WD[id][LG[B].i],l:B}])),open:[],found:[],moves:0,lock:false,done:false}}
 function memoHTML(){const g=S.mg;const cs=g.cards.map((c,k)=>{const sh=g.open.includes(k)||g.found.includes(k);return`<button class="opt ${g.found.includes(k)?'ok':''}" data-a="mflip" data-v="${k}" dir="${dir(c.l)}" style="min-height:64px;margin:0;padding:8px">${sh?esc(c.t):'?'}</button>`}).join('');
 return`<div class="row"><h1>Пары</h1><button class="say" data-a="home">Назад</button></div><p class="mut">Найдите слово и его перевод. Ходов: ${g.moves}</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">${cs}</div>`+(g.done?`<div class="card c"><h2>Готово!</h2><p>Ходов: ${g.moves}. +15 очков</p></div><button class="btn" data-a="memo">Сыграть ещё</button>`:'')}
-const GR={
+const GM={
 en:[{t:'Имя существительное (Noun)',x:['Существительное называет человека, предмет, место или идею: teacher, book, city, love.','Во множественном числе обычно добавляется -s: book → books, cat → cats.','Исключения нужно запомнить: child → children, man → men, woman → women.'],q:[{p:'Какое слово — существительное?',o:['run','book','quickly'],a:1},{p:'Множественное число от cat:',o:['cats','cates','cat’s'],a:0},{p:'Множественное число от child:',o:['childs','children','childen'],a:1}]},
 {t:'Артикли a / an',x:['Артикль a ставится перед словом, которое начинается с согласного звука: a book, a dog.','Артикль an ставится перед гласным звуком: an apple, an egg.','Важен звук, а не буква: an hour (h не читается), a university (звук «ю»).'],q:[{p:'___ apple',o:['a','an'],a:1},{p:'___ dog',o:['a','an'],a:0},{p:'___ hour',o:['a','an'],a:1}]},
 {t:'Глагол to be',x:['Глагол to be («быть») меняется по лицам: I am, you are, he / she / it is, we are, they are.','Пример: She is a teacher. They are friends.'],q:[{p:'She ___ a teacher.',o:['am','is','are'],a:1},{p:'I ___ happy.',o:['am','is','are'],a:0},{p:'They ___ friends.',o:['am','is','are'],a:2}]}],
@@ -214,7 +214,7 @@ ru:[{t:'Род имён существительных',x:['В русском я
 {t:'Множественное число',x:['Чаще всего окончание меняется: стол → столы, книга → книги, окно → окна.','После г, к, х, ж, ш, ч, щ пишется -и: книги, ночи.'],q:[{p:'Множественное число от «стол»:',o:['столы','столов','стола'],a:0},{p:'Множественное число от «книга»:',o:['книгы','книги','книгов'],a:1},{p:'Множественное число от «окно»:',o:['окны','окна','окон'],a:1}]}],
 ar:[{t:'Определённый артикль ال',x:['В арабском языке нет неопределённого артикля: كتاب значит «книга» или «какая-то книга».','Чтобы сделать слово определённым, в начало добавляют ال: كتاب → الكتاب («эта книга»).'],q:[{p:'Что показывает приставка ال?',o:['определённость','множественное число','отрицание'],a:0},{p:'Как сделать слово بيت (дом) определённым?',o:['البيت','بيتال','لبيت'],a:0}]},
 {t:'Мужской и женский род',x:['Многие слова женского рода заканчиваются на букву ة (та марбута).','Пример: طالب («студент») → طالبة («студентка»).'],q:[{p:'Какая буква чаще всего показывает женский род?',o:['ة','ب','ك'],a:0},{p:'Как будет «студентка»?',o:['طالب','طالبة','طلاب'],a:1}]}]};
-function gramHTML(){const u=S.u,L=u.lang,list=GR[L]||[],g=S.gr;
+function gramHTML(){const u=S.u,L=u.lang,list=GM[L]||[],g=S.gr;
  if(!g){const d=(u.gd&&u.gd[L])||[];return`<div class="row"><h1>Мини-уроки</h1><button class="say" data-a="home">Назад</button></div><p class="mut">Короткое объяснение и упражнения.</p>`+list.map((x,i)=>`<button class="node ${d.includes(i)?'done':''}" data-a="gstart" data-v="${i}"><i>${d.includes(i)?'✓':i+1}</i><span><b>${esc(x.t)}</b></span></button>`).join('')}
  const x=list[g.i],back='<button class="say" data-a="gram">К урокам</button>';
  if(g.n<0)return`<div class="row"><h2>${esc(x.t)}</h2>${back}</div><div class="card">${x.x.map(p=>`<p dir="auto">${esc(p)}</p>`).join('')}</div><button class="btn" data-a="gnext">К упражнениям</button>`;
@@ -360,8 +360,8 @@ document.addEventListener('click',async e=>{
   else if(a==='tfnext'){const g=S.tf;g.n++;g.pick=null;if(g.n>=g.r.length){u.xp+=g.score*5;saveU();snd('win')}}
   else if(a==='gram'){S.gr=null;S.scr='gram'}
   else if(a==='gstart'){S.gr={i:+v,n:-1,score:0,pick:null}}
-  else if(a==='gpick'){const g=S.gr,q=GR[u.lang][g.i].q[g.n];if(g.pick!==null)return;g.pick=+v;if(g.pick===q.a){g.score++;snd('ok')}else snd('bad')}
-  else if(a==='gnext'){const g=S.gr,x=GR[u.lang][g.i];if(g.n<0)g.n=0;else{g.n++;g.pick=null;if(g.n>=x.q.length){u.gd=u.gd||{};const d=u.gd[u.lang]||(u.gd[u.lang]=[]);if(!d.includes(g.i))d.push(g.i);u.xp+=g.score*10+10;saveU();snd('win')}}}
+  else if(a==='gpick'){const g=S.gr,q=GM[u.lang][g.i].q[g.n];if(g.pick!==null)return;g.pick=+v;if(g.pick===q.a){g.score++;snd('ok')}else snd('bad')}
+  else if(a==='gnext'){const g=S.gr,x=GM[u.lang][g.i];if(g.n<0)g.n=0;else{g.n++;g.pick=null;if(g.n>=x.q.length){u.gd=u.gd||{};const d=u.gd[u.lang]||(u.gd[u.lang]=[]);if(!d.includes(g.i))d.push(g.i);u.xp+=g.score*10+10;saveU();snd('win')}}}
   else if(a==='auth'){return auth()}
   else if(a==='lang'){u.lang=v;if(!u.langs.includes(v))u.langs.push(v);saveU();S.scr='home'}
   else if(a==='chlang'){S.scr='pick'}
