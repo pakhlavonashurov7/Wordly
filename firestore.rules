@@ -18,5 +18,22 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == uid;
     }
+    // Уведомления: читает и меняет только адресат, создаёт любой вошедший от своего имени
+    match /notifs/{id} {
+      allow read, update, delete: if request.auth != null && resource.data.to == request.auth.uid;
+      allow create: if request.auth != null && request.resource.data.from == request.auth.uid;
+    }
+    // Новости для всех: пишет только админ (вставьте свой UID из Профиля)
+    match /news/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == 'ВСТАВЬТЕ_UID';
+    }
+    // Лента друзей: лайки может менять любой, остальные поля только автор
+    match /feed/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
+      allow update: if request.auth != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']);
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
   }
 }

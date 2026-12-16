@@ -106,6 +106,8 @@ nav[hidden]{display:none}
 .chc.l{background:#eef0fa}.chc.d{background:#8f9bdc}.chc.lm{box-shadow:inset 0 0 0 100px rgba(255,201,60,.4)}.chc.sel{outline:4px solid var(--acc);outline-offset:-4px}
 .chw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}.chb{color:#14172e}
 .chdot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(31,157,107,.75)}
+#bl{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:58px;z-index:5;width:40px;height:40px;padding:0;display:grid;place-items:center}#bl[hidden]{display:none}
+#bl i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#d64550;color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center;padding:0 4px}#bl i[hidden]{display:none}
 </style>
 <script>window.FBP=new Promise(r=>{window.FBres=r});</script>
 <script type="module">
@@ -127,6 +129,7 @@ window.FBres({A,FS,auth:A.getAuth(app),db:FS.getFirestore(app)});
 <div id="splash"><div class="fl" aria-hidden="true"><b style="--x:10%;--y:16%;--d:.2s">hello</b><b style="--x:68%;--y:12%;--d:.9s">привет</b><b dir="rtl" style="--x:20%;--y:76%;--d:1.4s">مرحبا</b><b style="--x:72%;--y:70%;--d:.5s">salom</b><b style="--x:44%;--y:8%;--d:1.8s">hola</b><b style="--x:6%;--y:46%;--d:1.1s">你好</b><b style="--x:80%;--y:42%;--d:2s">bonjour</b></div><h1 aria-label="Wordly"><span style="--i:0">W</span><span style="--i:1">o</span><span style="--i:2">r</span><span style="--i:3">d</span><span style="--i:4">l</span><span style="--i:5">y</span></h1><div class="ld"><i></i></div><p class="cr"><span>Created by Pahlavon Ashurov</span><span>Tashkent University of Humanities</span><span>For learners around the world</span></p></div>
 <main id="app"></main>
 <button id="th" class="say" data-a="theme" aria-label="Сменить тему"><svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></svg></button>
+<button id="bl" class="say" data-a="bell" aria-label="Уведомления" hidden><svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i hidden></i></button>
 <nav id="nav" hidden></nav>
 <script>
 const WD=[
@@ -146,7 +149,7 @@ const tot=u=>Object.values(u.done).reduce((a,b)=>a+b.length,0);
 const UI=()=>(S.u&&S.u.ui)||ls.g('poly-ui')||'ru',base=()=>UI(),dir=l=>l==='ar'?'rtl':'ltr';
 const K=n=>'poly-u:'+n.toLowerCase();
 const saveU=()=>{track();ls.s(K(S.u.nick),JSON.stringify(S.u));chkAch();sync()};
-function chkAch(){AC.forEach(a=>{if(!S.u.ach.includes(a[0])&&a[3](S.u)){S.u.ach.push(a[0]);ls.s(K(S.u.nick),JSON.stringify(S.u));(S.pop=S.pop||[]).push(a)}})}
+function chkAch(){AC.forEach(a=>{if(!S.u.ach.includes(a[0])&&a[3](S.u)){S.u.ach.push(a[0]);ls.s(K(S.u.nick),JSON.stringify(S.u));(S.pop=S.pop||[]).push(a);feedPost('ach',a[1])}})}
 async function hp(p,s){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(s),iterations:100000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let AX;
 function tone(f,t0,d,ty,v){const o=AX.createOscillator(),g=AX.createGain(),t=AX.currentTime+t0;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AX.destination);o.start(t);o.stop(t+d)}
@@ -179,7 +182,7 @@ const instHTML=()=>{if(matchMedia('(display-mode: standalone)').matches||navigat
 const rndNick=()=>{const p=a=>a[Math.floor(Math.random()*a.length)];return p(['Fast','Cool','Brave','Wise','Happy','Lucky','Swift','Bold','Calm','Neon'])+p(['Fox','Wolf','Bear','Lion','Hawk','Owl','Tiger','Panda','Lynx','Deer'])+(10+Math.floor(Math.random()*90))};
 const keepF=()=>{S.f.n=($('#nick')||{}).value||'';S.f.fn=($('#fname')||{}).value||'';S.f.ln=($('#lname')||{}).value||''};
 const dayS=()=>new Date().toLocaleDateString('sv'),yS=()=>new Date(Date.now()-864e5).toLocaleDateString('sv');
-function track(){const u=S.u,d=dayS(),dl=u.xp-(u.seen||0);u.seen=u.xp;if(!u.td||u.td.d!==d)u.td={d,xp:0};if(dl>0){u.td.xp+=dl;if(u.last!==d){u.streak=u.last===yS()?(u.streak||0)+1:1;u.last=d}}}
+function track(){const u=S.u,d=dayS(),dl=u.xp-(u.seen||0);u.seen=u.xp;if(!u.td||u.td.d!==d)u.td={d,xp:0};if(dl>0){u.td.xp+=dl;if(u.last!==d){u.streak=u.last===yS()?(u.streak||0)+1:1;u.last=d;if([3,7,14,30,50,100,365].includes(u.streak))feedPost('streak',u.streak)}}}
 function goalCard(){const u=S.u,g=u.goal||30,x=u.td&&u.td.d===dayS()?u.td.xp:0,al=u.last===dayS()||u.last===yS();return`<div class='card'><div class='row'><b>Серия: ${al?u.streak||0:0} дн.</b><span class='mut'>Цель дня: ${Math.min(x,g)} из ${g}</span></div><div class='bar' style='margin:8px 0 0'><i style='width:${Math.min(100,x/g*100)}%'></i></div></div>`}
 function makeCert(L){
   const c=document.createElement('canvas');c.width=1200;c.height=800;const x=c.getContext('2d'),F='Manrope,system-ui,sans-serif';
@@ -220,6 +223,7 @@ async function loadRank(){
       r.rows=(await Promise.all([S.id,...S.u.friends].map(async i=>{const s=await db.doc('profiles/'+i).get();return s.exists?{id:i,...s.data()}:null}))).filter(Boolean);
     }
     r.rows=r.rows.filter(p=>p.role!=='teacher').sort((a,b)=>(b.xp||0)-(a.xp||0));
+    if(r.tab==='feed'){const F=await FBP,ids=[S.id,...S.u.friends].slice(0,30),s=await F.FS.getDocs(F.FS.query(F.FS.collection(F.db,'feed'),F.FS.where('uid','in',ids)));r.feed=s.docs.map(d=>({id:d.id,...d.data(),likes:d.data().likes||[]})).filter(e=>e.t>Date.now()-12096e5).sort((a,b)=>b.t-a.t).slice(0,30)}
     if(r.tab==='fr'){const F=await FBP,q=k=>F.FS.getDocs(F.FS.query(F.FS.collection(F.db,'chess'),F.FS.where(k,'==',S.id))),[x,y]=await Promise.all([q('wid'),q('bid')]);r.games=[...x.docs,...y.docs].map(d=>({id:d.id,...d.data()})).filter(g=>g.st==='play'||(g.st==='invite'&&Date.now()-g.t<864e5)).sort((a,b)=>b.t-a.t).slice(0,10)}
   }catch(e){r.msg='Не удалось загрузить рейтинг'}
   render();
@@ -507,11 +511,12 @@ function view(){
     if(q){const h=qHTML();return h?`<h2>Повторение</h2>${h}`:`<div class='card c'><h2>Готово!</h2><p class='big'>${q.score} из ${q.ids.length}</p></div><button class='btn' data-a='dback'>К словарю</button>`}
     return`<h1 class='hi'>${ic('library',26,'var(--pri)')} Словарь</h1><p class='mut'>${LG[L].n}: изучено ${d.length*4} из ${WD.length} слов.</p><button class='btn' data-a='review'>Проверить себя по словам</button>`+TH.map((t,i)=>`<div class='card'><b>${t[0]}</b>`+[0,1,2,3].map(k=>{const j=t[1]+k;return`<div class='w'><span><b dir='${dir(L)}'>${WD[j][LG[L].i]}</b>${L==='ar'?` <span class='mut'>${WD[j][3]}</span>`:''} ${d.includes(i)?`<span style="color:var(--ok)">${ic('check',16,'',3)}</span>`:''}<br><span class='mut' dir='${dir(B)}'>${WD[j][LG[B].i]}</span></span><button class='say' data-a='say' data-v='${j}'>Озвучить</button></div>`}).join('')+`</div>`).join('')+`<h2 style='margin-top:18px'>Правила</h2>`+GR[L].map(r=>`<div class='card'><b>${r[0]}</b><p class='mut' style='margin:6px 0 0'>${r[1]}</p></div>`).join('');
   }
+  if(S.scr==='nt')return ntHTML();
   if(S.scr==='pv'&&S.pv)return pvHTML();
   if(S.scr==='chess')return chessHTML();
   if(S.scr==='rank'){
     const r=S.rk,tab=(k,n)=>`<button class='say' data-a='rk' data-v='${k}' aria-pressed='${r.tab===k}'>${n}</button>`;
-    let h=`<h1 class='hi'>${ic('trophy',28,'#f5a623')} Рейтинг</h1><div class='tg'>${tab('all','Общий')}${tab('cls','Класс')}${tab('fr','Друзья')}</div>`;
+    let h=`<h1 class='hi'>${ic('trophy',28,'#f5a623')} Рейтинг</h1><div class='tg'>${tab('all','Общий')}${tab('cls','Класс')}${tab('fr','Друзья')}${tab('feed','Лента')}</div>`;
     if(!S.db)return h+`<p class='card'>Рейтинг пока недоступен. Проверьте интернет и войдите снова.</p>`;
     if(r.tab==='cls'){
       h+=u.role==='teacher'?`<input id='cn' placeholder='Название класса' maxlength='30'><button class='btn' data-a='mkcls'>Создать класс</button>`:`<input id='cc' placeholder='Код класса от учителя' maxlength='8'><button class='btn' data-a='joincls'>Вступить в класс</button>`;
@@ -519,17 +524,55 @@ function view(){
     }
     if(r.tab==='fr')h+=`<input id='fn' placeholder='Никнейм друга' maxlength='16'><button class='btn' data-a='addfr'>Добавить в друзья</button>`;
     if(r.msg)h+=`<p class='err' role='status'>${esc(r.msg)}</p>`;
+    if(r.tab==='feed')return h+feedHTML();
     if(r.tab==='fr')return h+frHTML();
     return h+`<p style='margin:16px 0 0'><b>${r.tab==='all'?'Все игроки':r.tab==='cls'?(r.cur?'Класс '+esc(r.cur):'Выберите класс'):'Вы и друзья'}</b></p>`+(r.rows.length?podium(r.rows.slice(0,3))+(r.rows.length>3?`<div class='card' style='margin-top:0;border-radius:0 0 18px 18px'>${r.rows.slice(3).map((p,i)=>`<div class='w' data-a='pv' data-v='${p.id}' style='cursor:pointer'><span><span style='display:inline-flex;vertical-align:middle;margin-right:8px'>${av(p,34)}</span>${i+4}. ${esc(p.nick)}<br><span class='mut'>Уроков: ${+p.lessons||0}</span></span><b>${+p.xp||0}</b></div>`).join('')}</div>`:''):`<p class='mut'>Пока никого нет.</p>`);
   }
   if(S.scr==='prof')return`<div class='row' style='justify-content:flex-start;gap:16px'>${okImg(u.photo)?`<img class='av' src='${u.photo}' alt='Ваше фото'>`:`<div class='av'>${esc(u.nick.slice(0,1).toUpperCase())}</div>`}<div><h1>${esc(u.nick)}</h1><p class='mut' style='margin:0'>${u.role==='teacher'?'Учитель':'Студент'}</p></div></div><label class='btn alt' style='text-align:center;cursor:pointer'>Загрузить фото<input id='ph' type='file' accept='image/*' hidden></label><div class='card'><b>${B2('Никнейм|Nikneym')}</b><input id='nn' maxlength='16' value='${esc(u.nick)}'><p class='mut' style='margin:8px 0 0'>${B2('Менять можно раз в неделю. Вход остаётся по прежнему логину.|Haftada bir marta özgartirsa bölad. Kiriş avvalgi login bilan qoladi.')}</p><button class='btn' data-a='chnick'>${B2('Сменить ник|Nikni özgartiriş')}</button></div><div class='card'><b>О себе</b><input id='full' maxlength='41' value='${esc(u.full||'')}' placeholder='${esc(B2('Имя и фамилия (для сертификата)|Ism va familiya (sertifikat uçun)'))}'><textarea id='bio' maxlength='200' placeholder='Расскажите о себе: откуда вы, зачем учите языки' style='width:100%;min-height:80px;margin-top:8px;padding:10px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);font:inherit;color:inherit'>${esc(u.bio||'')}</textarea><button class='btn' data-a='savebio'>Сохранить</button></div><div class='st'><div class='card'><b>${ic('star',24,'#f5a623',2,'currentColor')} ${u.xp}</b>очков</div><div class='card'><b>${ic('book',24,'var(--pri)')} ${tot(u)}</b>уроков пройдено</div><div class='card'><b>${ic('message',24,'#35a6e8')} ${tot(u)*4}</b>слов изучено</div><div class='card'><b>${ic('type',24,'#1f9d6b')} ${Object.entries(u.al||{}).reduce((s,[l,a])=>s+a.reduce((x,i)=>x+chunk(l,i).length,0),0)}</b>букв изучено</div><div class='card'><b>${ic('globe',24,'#8a5cf6')} ${u.langs.length}</b>языков</div></div><h2 class='hi' style='margin-top:18px'>${ic('target',22,'#d64550')} Цель дня</h2><div class='tg'>${[20,30,50].map(n=>`<button class='say' data-a='goal' data-v='${n}' aria-pressed='${(u.goal||30)===n}'>${n} очков</button>`).join('')}</div><h2 class='hi' style='margin-top:18px'>${ic('cap',24,'var(--pri)')} Сертификаты</h2>${certsHTML()}<h2 class='hi' style='margin-top:18px'>${ic('award',24,'#f5a623')} Достижения</h2>`+AC.map(a=>`<div class="card ach ${u.ach.includes(a[0])?'on':''}"><b class="hb">${u.ach.includes(a[0])?ic('award',22,'#f5a623',2,'#ffd54a'):ic('lock',20,'var(--mut)')} ${B2(a[1])}</b><br><span class="mut">${B2(a[2])}</span></div>`).join('')+instHTML()+uiSwitch()+`<button class="btn alt" data-a="out">Выйти из аккаунта</button>`;
 }
+/* ===== Уведомления, новости, лента ===== */
+const ADMIN_UID='';/* вставьте сюда свой UID (виден в Профиле), тогда в Профиле появится форма «Новость для всех» */
+IC.bell='<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>';
+IC.heart='<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>';
+let NT=[];
+const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));if(m<60)return B2(`${m} мин назад|${m} daqiqa oldin`);if(m<1440){const h=Math.round(m/60);return B2(`${h} ч назад|${h} soat oldin`)}const d=Math.round(m/1440);return B2(`${d} дн. назад|${d} kun oldin`)};
+const ntUn=()=>NT.filter(n=>!n.read).length;
+function bellUpd(){const b=document.getElementById('bl');if(!b)return;b.hidden=!S.u||S.scr==='auth'||S.scr==='pick';const i=b.querySelector('i'),n=ntUn();i.textContent=n>9?'9+':n;i.hidden=!n}
+async function ntSend(to,type,text,idv){const F=await FBP;await F.FS.setDoc(F.FS.doc(F.db,'notifs/'+(idv||Math.random().toString(36).slice(2,12))),{to,from:S.id,fn:S.u.nick,type,text:text||'',t:Date.now(),read:false})}
+async function sendFr(id){try{await ntSend(id,'freq','','fr_'+S.id+'_'+id);return 1}catch(e){return 0}}
+const ntBody=n=>n.type==='news'?n.text:n.type==='freq'?B2('хочет добавить вас в друзья|sizni dostlarga qöşmoqçi'):n.type==='facc'?B2('принял(а) вашу заявку в друзья|dostlik taklifingizni qabul qildi'):n.type==='like'?B2('оценил(а) ваше событие в ленте|lentadagi voqeangizga yoqtirdi'):n.type==='chess'?B2('приглашает вас в шахматы|sizni shaxmatga taklif qilmoqda'):n.text||'';
+const goNt=()=>{S.scr='nt';ntRead();render()};
+async function ntLoad(){if(!S.db||!S.u||document.hidden)return;try{const F=await FBP,FS=F.FS;
+  if(!ls.g('wl-news'))ls.s('wl-news',String(Date.now()));
+  const [a,b]=await Promise.all([FS.getDocs(FS.query(FS.collection(F.db,'notifs'),FS.where('to','==',S.id))),FS.getDocs(FS.collection(F.db,'news'))]);
+  const sn=+ls.g('wl-news')||0;let L=a.docs.map(d=>({id:d.id,...d.data()}));
+  for(const n of L)if(n.type==='facc'&&!n.done){if(!S.u.friends.includes(n.from)){S.u.friends.push(n.from);saveU()}n.done=true;FS.setDoc(FS.doc(F.db,'notifs/'+n.id),{done:true},{merge:true}).catch(()=>{})}
+  L=L.concat(b.docs.map(d=>({id:'n_'+d.id,type:'news',...d.data(),read:(d.data().t||0)<=sn}))).sort((x,y)=>y.t-x.t).slice(0,40);
+  const first=!S.ntSeen;S.ntSeen=S.ntSeen||{};const fresh=L.filter(n=>!n.read&&!S.ntSeen[n.id]);
+  if(first){if(fresh.length)note(B2(`Новых уведомлений: ${fresh.length}|Yangi xabarlar: ${fresh.length}`),goNt)}
+  else fresh.slice(0,2).forEach(n=>note((n.type==='news'?'':n.fn+' ')+ntBody(n),goNt));
+  L.forEach(n=>S.ntSeen[n.id]=1);const ch=L.length!==NT.length;NT=L;bellUpd();if(S.scr==='nt'&&ch)render()}catch(e){}}
+function ntRead(){S.ntFresh={};NT.forEach(n=>{if(!n.read)S.ntFresh[n.id]=1});
+  const mx=Math.max(0,...NT.filter(n=>n.type==='news').map(n=>n.t));if(mx)ls.s('wl-news',String(mx));
+  const un=NT.filter(n=>!n.read&&n.type!=='news');NT.forEach(n=>n.read=true);bellUpd();
+  if(un.length)FBP.then(F=>un.forEach(n=>F.FS.setDoc(F.FS.doc(F.db,'notifs/'+n.id),{read:true},{merge:true}).catch(()=>{})))}
+function ntHTML(){return`<div class='row'><button class='say' data-a='go' data-v='home'>${B2('Назад|Orqaga')}</button></div><h1 class='hi'>${ic('bell',28,'#f5a623')} ${B2('Уведомления|Xabarlar')}</h1>`+
+  (NT.length?NT.map(n=>{const f=(S.ntFresh||{})[n.id],btn=n.type==='freq'?`<div style='display:flex;gap:8px;margin-top:10px'><button class='say' data-a='frok' data-v='${n.id}'>${B2('Принять|Qabul qiliş')}</button><button class='say' data-a='frno' data-v='${n.id}'>${B2('Отклонить|Rad etiş')}</button></div>`:'';
+   return`<div class='card' style='${f?'border-color:var(--pri)':''}'><b>${esc(n.type==='news'?'Wordly':n.fn||'')}</b> ${n.type==='news'?'':esc(ntBody(n))}${n.type==='news'?`<br>${esc(n.text||'')}`:''}<br><span class='mut'>${ago(n.t)}</span>${btn}</div>`}).join(''):`<p class='mut'>${B2('Пока нет уведомлений|Hozircha xabarlar yöq')}</p>`)}
+async function feedPost(type,val){if(!S.db||!S.u)return;try{const F=await FBP,tm=Date.now();await F.FS.setDoc(F.FS.doc(F.db,'feed/'+S.id+'_'+tm),{uid:S.id,nick:S.u.nick,type,val:val==null?'':val,t:tm,likes:[]})}catch(e){}}
+const feText=e=>e.type==='les'?B2(`прошёл(ла) урок: ${(LG[e.val]||{}).n||''}|dars ötdi: ${(LG[e.val]||{}).n||''}`):e.type==='ach'?B2('получил(а) достижение|yutuq qölga kiritdi')+' «'+T(B2(e.val))+'»':B2(`серия ${e.val} дн. подряд!|${e.val} kun ketma-ket!`);
+function feedHTML(){const r=S.rk,ev=r.feed||[],P=Object.fromEntries((r.rows||[]).map(p=>[p.id,p])),me=S.id;
+  if(!ev.length)return`<p class='mut' style='margin-top:16px'>${B2('Лента пуста. Добавьте друзей и проходите уроки: события появятся здесь.|Lenta bös. Dostlar qöşing va darslar ötin.')}</p>`;
+  return ev.map(e=>{const p=P[e.uid]||{nick:e.nick},li=e.likes.includes(me),nm=(li?[B2('Вам|Sizga')]:[]).concat(e.likes.filter(x=>x!==me).map(x=>(P[x]||{}).nick).filter(Boolean)).slice(0,2);
+   return`<div class='card'><div style='display:flex;gap:12px;align-items:center'>${av(p,44)}<div><b>${esc(e.uid===me?B2('Вы|Siz'):e.nick)}</b><br><span class='mut'>${ago(e.t)}</span></div></div><p style='font-size:1.1rem;margin:12px 0'>${esc(feText(e))}</p><button class='say' data-a='like' data-v='${e.id}' aria-pressed='${li}' style='display:inline-flex;gap:6px;align-items:center;${li?'border-color:var(--ok);color:var(--ok)':''}'>${ic('heart',18,'',2,li?'currentColor':'')}${e.likes.length}</button>${nm.length?`<p class='mut' style='margin:8px 0 0'>${B2('Понравилось|Yoqdi')}: ${esc(nm.join(', '))}${e.likes.length>nm.length?' '+B2('и др.|va boşqalar'):''}</p>`:''}</div>`}).join('')}
+function admHTML(){if(S.scr!=='prof'||!S.id)return'';if(!ADMIN_UID)return`<div class='card'><b>ID</b><p class='mut' style='word-break:break-all;margin:6px 0 0'>${esc(S.id)}</p></div>`;if(S.id!==ADMIN_UID)return'';return`<div class='card'><b>Новость для всех игроков</b><input id='nw' maxlength='200' placeholder='Что нового в Wordly?'><button class='btn' data-a='sendnews'>Отправить всем</button></div>`}
+setInterval(ntLoad,45000);
 function render(){
-  {const ak=actKey();if(ak!==S.lak){S.lak=ak;beat()}}
-  applyAL();document.documentElement.lang=UI()==='uz'?'uz':'ru';const ap=$('#app');ap.innerHTML=view()+(S.toast?`<p class="card c" role="status">${esc(S.toast)}</p>`:'');S.toast='';
+  {const ak=actKey();if(ak!==S.lak){S.lak=ak;beat();ntLoad()}}
+  applyAL();document.documentElement.lang=UI()==='uz'?'uz':'ru';const ap=$('#app');ap.innerHTML=view()+admHTML()+(S.toast?`<p class="card c" role="status">${esc(S.toast)}</p>`:'');S.toast='';
   const key=S.scr+(S.les?S.les.step:'')+(S.tm?'t':'')+(S.q?S.q.n:'');
   if(key!==S.key){S.key=key;ap.classList.remove('pg');void ap.offsetWidth;ap.classList.add('pg')}
-  const nv=$('#nav');nv.hidden=!S.u||S.scr==='auth'||S.scr==='pick';
+  bellUpd();const nv=$('#nav');nv.hidden=!S.u||S.scr==='auth'||S.scr==='pick';
   nv.innerHTML=[['home','Уроки','house'],['dict','Слова','library'],['team','Игра','users'],['rank','Рейтинг','trophy'],['prof','Профиль','user']].map(x=>`<button data-a="go" data-v="${x[0]}" ${(S.scr===x[0]||(S.scr==='lesson'&&x[0]==='home'))?'aria-current="page"':''}><span class="ic">${ic(x[2],24)}</span>${x[1]}</button>`).join('');
   const th=$('#th');if(th)th.setAttribute('aria-label',UI()==='uz'?'Mavzuni almashtirish':'Сменить тему');if(UI()==='uz'){trDom(ap);trDom(nv)}
   if(S.pop&&S.pop.length){const d=document.createElement('div');d.className='pop';d.setAttribute('role','status');d.innerHTML=ic('award',30,'#f5a623',2,'#ffd54a')+`<span><b>${B2('Достижение!|Yutuq!')}</b><br>${S.pop.map(a=>esc(T(B2(a[1])))).join('<br>')}</span>`;S.pop=[];document.body.appendChild(d);snd('win');setTimeout(()=>d.remove(),4500)}
@@ -555,12 +598,17 @@ document.addEventListener('click',async e=>{
   else if(a==='tile'){const q=S.q;if(q.pick!==null)return;q.built.push(+v);const ch=chs();if(q.built.length===ch.length){const ok=q.built.map(i=>ch[i]).join('')===ch.join('');q.pick=ok?q.ids[q.n]:-1;snd(ok?'ok':'bad');if(ok)q.score++;if(q.mode==='team')emitScore()}}
   else if(a==='mkcls'){const n=$('#cn').value.trim();if(!n||!S.db)return;const code=String(10000+Math.floor(Math.random()*90000));try{await S.db.doc('classes/'+code).set({name:n,teacher:u.nick,tid:S.id});u.classes.push(code);saveU();S.rk.cur=code;S.rk.msg='Класс создан. Код для учеников: '+code}catch(x){S.rk.msg='Не удалось создать класс'}return loadRank()}
   else if(a==='joincls'){const c=$('#cc').value.trim();if(!c||!S.db)return;try{const s=await S.db.doc('classes/'+c).get();if(!s.exists){S.rk.msg='Класс с таким кодом не найден';return render()}if(!u.classes.includes(c)){u.classes.push(c);saveU()}S.rk.cur=c;S.rk.msg='Вы вступили в класс'}catch(x){S.rk.msg='Не удалось вступить'}return loadRank()}
-  else if(a==='addfr'){const n=$('#fn').value.trim();if(!n||!S.db)return;try{const qs=await S.db.collection('profiles').where('nickl','==',n.toLowerCase()).limit(1).get();if(qs.empty)S.rk.msg='Игрок не найден';else{const id=qs.docs[0].id;if(id===S.id)S.rk.msg='Это вы';else if(u.friends.includes(id))S.rk.msg='Уже в друзьях';else{u.friends.push(id);saveU();S.rk.msg='Друг добавлен'}}}catch(x){S.rk.msg='Не удалось добавить'}return loadRank()}
+  else if(a==='addfr'){const n=$('#fn').value.trim();if(!n||!S.db)return;try{const qs=await S.db.collection('profiles').where('nickl','==',n.toLowerCase()).limit(1).get();if(qs.empty)S.rk.msg='Игрок не найден';else{const id=qs.docs[0].id;if(id===S.id)S.rk.msg='Это вы';else if(u.friends.includes(id))S.rk.msg='Уже в друзьях';else{S.rk.msg=(await sendFr(id))?'Заявка отправлена':'Заявка уже отправлена или не удалось отправить'}}}catch(x){S.rk.msg='Не удалось добавить'}return loadRank()}
   else if(a==='pv'){const p=(S.rk.rows||[]).find(x=>x.id===v);if(p){S.pv=p;S.scr='pv'}}
   else if(a==='pvback'){S.scr='rank';render();return loadRank()}
-  else if(a==='addid'){if(!u.friends.includes(v))u.friends.push(v);saveU();S.toast=B2('Друг добавлен|Dost qöşildi')}
+  else if(a==='addid'){S.toast=u.friends.includes(v)?B2('Уже в друзьях|Allaqaçon dostlarda'):(await sendFr(v))?B2('Заявка отправлена|Taklif yuborildi'):B2('Заявка уже отправлена|Taklif allaqaçon yuborilgan')}
+  else if(a==='bell'){S.scr='nt';ntRead()}
+  else if(a==='frok'){const n=NT.find(x=>x.id===v);if(n){try{const F=await FBP;if(!u.friends.includes(n.from)){u.friends.push(n.from);saveU()}await ntSend(n.from,'facc');await F.FS.deleteDoc(F.FS.doc(F.db,'notifs/'+v));NT=NT.filter(x=>x.id!==v);S.toast=B2('Друг добавлен|Dost qöşildi')}catch(x){S.toast=B2('Не удалось принять|Qabul qilib bölmadi')}}}
+  else if(a==='frno'){try{const F=await FBP;await F.FS.deleteDoc(F.FS.doc(F.db,'notifs/'+v));NT=NT.filter(x=>x.id!==v);bellUpd()}catch(x){}}
+  else if(a==='like'){const e=(S.rk.feed||[]).find(x=>x.id===v);if(e){const has=e.likes.includes(S.id);e.likes=has?e.likes.filter(x=>x!==S.id):[...e.likes,S.id];try{const F=await FBP;await F.FS.updateDoc(F.FS.doc(F.db,'feed/'+v),{likes:has?F.FS.arrayRemove(S.id):F.FS.arrayUnion(S.id)});if(!has&&e.uid!==S.id)ntSend(e.uid,'like','','lk_'+v+'_'+S.id).catch(()=>{})}catch(x){}}}
+  else if(a==='sendnews'){const x=(($('#nw')||{}).value||'').trim();if(x){try{const F=await FBP,tm=Date.now();await F.FS.setDoc(F.FS.doc(F.db,'news/'+tm),{text:x.slice(0,200),t:tm,from:S.id});S.toast=B2('Отправлено всем игрокам|Hamma öyinçilarga yuborildi')}catch(e){S.toast='Не удалось отправить'}}}
   else if(a==='unfr'){u.friends=u.friends.filter(x=>x!==v);saveU();S.toast=B2('Убран из друзей|Dostlardan öçirildi')}
-  else if(a==='chnew'){const p=(S.rk.rows||[]).find(x=>x.id===v)||(S.pv&&S.pv.id===v?S.pv:null);if(!p||!S.db)return;try{const F=await FBP,id=Math.random().toString(36).slice(2,8);await F.FS.setDoc(F.FS.doc(F.db,'chess/'+id),{wid:S.id,bid:v,wn:u.nick,bn:p.nick,bd:'rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR',cr:'KQkq',ep:-1,turn:'w',st:'invite',res:'',last:null,t:Date.now()});return chOpen(id)}catch(x){S.toast=B2('Не удалось создать партию|Partiyani yaratib bölmadi')}}
+  else if(a==='chnew'){const p=(S.rk.rows||[]).find(x=>x.id===v)||(S.pv&&S.pv.id===v?S.pv:null);if(!p||!S.db)return;try{const F=await FBP,id=Math.random().toString(36).slice(2,8);await F.FS.setDoc(F.FS.doc(F.db,'chess/'+id),{wid:S.id,bid:v,wn:u.nick,bn:p.nick||'',bd:'rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR',cr:'KQkq',ep:-1,turn:'w',st:'invite',res:'',last:null,t:Date.now()});ntSend(v,'chess','','ch_'+id).catch(()=>{});return chOpen(id)}catch(x){S.toast=B2('Не удалось создать партию|Partiyani yaratib bölmadi')+' ('+((x&&x.code)||'error')+')'}}
   else if(a==='chopen')return chOpen(v);
   else if(a==='chacc'||a==='chdec'){try{const F=await FBP;await F.FS.updateDoc(F.FS.doc(F.db,'chess/'+v),{st:a==='chacc'?'play':'declined',t:Date.now()});if(a==='chacc')return chOpen(v);return loadRank()}catch(x){S.toast=B2('Не удалось ответить|Javob berib bölmadi')}}
   else if(a==='chexit'){if(S.chUn){S.chUn();S.chUn=null}S.scr='rank';S.rk.tab='fr';render();return loadRank()}
@@ -598,7 +646,7 @@ document.addEventListener('click',async e=>{
   else if(a==='pick'){const q=S.q;if(q.pick!==null)return;q.pick=+v;snd(q.pick===q.ids[q.n]?'ok':'bad');if(q.pick===q.ids[q.n])q.score++;if(q.mode==='team'){emitScore()}}
   else if(a==='next'){const q=S.q;q.n++;q.pick=null;q.opts=null;q.tiles=null;q.built=null;if(q.n>=q.ids.length)snd('win');
     if(q.n>=q.ids.length){
-      if(q.mode==='lesson'){const d=u.done[u.lang]||(u.done[u.lang]=[]);if(!d.includes(S.les.i))d.push(S.les.i);u.xp+=q.score*10+20;saveU()}
+      if(q.mode==='lesson'){const d=u.done[u.lang]||(u.done[u.lang]=[]);if(!d.includes(S.les.i))d.push(S.les.i);u.xp+=q.score*10+20;saveU();feedPost('les',u.lang)}
       else if(q.mode==='alpha'){const L=u.lang;u.al=u.al||{};const ad=u.al[L]||(u.al[L]=[]);if(!ad.includes(S.les.i))ad.push(S.les.i);u.xp+=q.score*10+10;saveU()}else if(q.mode==='review'){u.xp+=q.score*5;saveU()}else{u.xp+=q.score*10;u.team++;saveU()}
     }
     if(q.mode==='team')emitScore()}
