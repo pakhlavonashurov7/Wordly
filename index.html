@@ -100,6 +100,12 @@ nav[hidden]{display:none}
 .pop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,460px);background:var(--sf);color:var(--ink);border:3px solid var(--acc);border-radius:18px;padding:12px 18px;box-shadow:0 8px 30px rgba(0,0,0,.28);animation:popin .5s cubic-bezier(.2,.9,.3,1.3)}
 @keyframes popin{from{opacity:0;transform:translate(-50%,-40px) scale(.8)}}
 @media (prefers-reduced-motion:reduce){.pop{animation:none}}
+.od{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#9aa0bd}.od.on{background:var(--ok)}
+.chbd{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,440px);aspect-ratio:1;margin:12px auto;border:3px solid var(--ink);border-radius:8px;overflow:hidden}
+.chc{position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%;min-height:0;margin:0;padding:0;border:0;border-radius:0;box-shadow:none;font-size:clamp(24px,8.5vw,42px);line-height:1;cursor:pointer}
+.chc.l{background:#eef0fa}.chc.d{background:#8f9bdc}.chc.lm{box-shadow:inset 0 0 0 100px rgba(255,201,60,.4)}.chc.sel{outline:4px solid var(--acc);outline-offset:-4px}
+.chw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000}.chb{color:#14172e}
+.chdot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(31,157,107,.75)}
 </style>
 <script>window.FBP=new Promise(r=>{window.FBres=r});</script>
 <script type="module">
@@ -200,7 +206,7 @@ function hear(i){
 }
 function norm(){const u=S.u;u.seen=u.seen??u.xp;u.classes=u.classes||[];u.friends=u.friends||[];u.role=u.role||'student';u.langs=u.langs||[];u.ui=u.ui||ls.g('poly-ui')||'ru';if(u.lang===u.ui)u.lang=''}
 async function initDb(){try{if(!window.claude)return;const us=await claude.use('user'),d=await claude.use('db');if(!us||!d)return;S.id=await us.id();if(!S.id)return;S.db=d;sync()}catch(e){}}
-async function sync(){if(!S.db||!S.u)return;const u=S.u;try{await S.db.doc('profiles/'+S.id).set({...JSON.parse(JSON.stringify(u)),nickl:u.nick.toLowerCase(),lessons:tot(u),words:tot(u)*4,photo:okImg(u.photo)?u.photo:'',t:Date.now()})}catch(e){}}
+async function sync(){if(!S.db||!S.u)return;const u=S.u;try{await S.db.doc('profiles/'+S.id).set({...JSON.parse(JSON.stringify(u)),nickl:u.nick.toLowerCase(),lessons:tot(u),words:tot(u)*4,photo:okImg(u.photo)?u.photo:'',seenAt:Date.now(),act:actKey(),t:Date.now()})}catch(e){}}
 async function loadRank(){
   const r=S.rk,db=S.db;if(!db)return render();
   const g=async q=>(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
@@ -214,6 +220,7 @@ async function loadRank(){
       r.rows=(await Promise.all([S.id,...S.u.friends].map(async i=>{const s=await db.doc('profiles/'+i).get();return s.exists?{id:i,...s.data()}:null}))).filter(Boolean);
     }
     r.rows=r.rows.filter(p=>p.role!=='teacher').sort((a,b)=>(b.xp||0)-(a.xp||0));
+    if(r.tab==='fr'){const F=await FBP,q=k=>F.FS.getDocs(F.FS.query(F.FS.collection(F.db,'chess'),F.FS.where(k,'==',S.id))),[x,y]=await Promise.all([q('wid'),q('bid')]);r.games=[...x.docs,...y.docs].map(d=>({id:d.id,...d.data()})).filter(g=>g.st==='play'||(g.st==='invite'&&Date.now()-g.t<864e5)).sort((a,b)=>b.t-a.t).slice(0,10)}
   }catch(e){r.msg='Не удалось загрузить рейтинг'}
   render();
 }
@@ -347,7 +354,7 @@ function podium(rows){
   const sp=[['-6%','12%',14,0],['104%','6%',18,.6],['112%','58%',12,1.2],['-14%','66%',16,1.8],['50%','-14%',14,.9],['92%','98%',12,.3]].map(([x,y,z,t])=>`<i class="sp" style="--x:${x};--y:${y};--z:${z}px;--t:${t}s">${SPK}</i>`).join('');
   return'<div class="pod"><div class="cfw" aria-hidden="true">'+cf+'</div>'+[[1,56],[0,76],[2,56]].map(([i,z])=>{
     const p=rows[i];if(!p)return'<div></div>';const f=i===0;
-    return`<div class="pc ${f?'first':'s'+(i+1)}" style="--d:${[.75,.4,.1][i]}s"><div class="cr">${f?crown(54):medal(i+1,38)}</div><div class="gl">${f?'<div class="rays"></div>'+sp:''}<div class="avw">${av(p,z)}</div></div><b class="pn">${esc(p.nick)}</b><span class="mut">${+p.xp||0}</span><div class="bs" style="height:${[64,48,36][i]}px">${i+1}</div></div>`}).join('')+'</div>'}
+    return`<div class="pc ${f?'first':'s'+(i+1)}" data-a="pv" data-v="${p.id}" style="--d:${[.75,.4,.1][i]}s"><div class="cr">${f?crown(54):medal(i+1,38)}</div><div class="gl">${f?'<div class="rays"></div>'+sp:''}<div class="avw">${av(p,z)}</div></div><b class="pn">${esc(p.nick)}</b><span class="mut">${+p.xp||0}</span><div class="bs" style="height:${[64,48,36][i]}px">${i+1}</div></div>`}).join('')+'</div>'}
 const oldUz=s=>s.replace(/Ö/g,'Oʻ').replace(/ö/g,'oʻ').replace(/Ğ/g,'Gʻ').replace(/ğ/g,'gʻ').replace(/Ş/g,'Sh').replace(/ş/g,'sh').replace(/Ç/g,'Ch').replace(/ç/g,'ch');
 const FLAG={
 ru:'<svg viewBox="0 0 60 60" width="46" height="46" aria-hidden="true"><rect width="60" height="20" fill="#fff"/><rect y="20" width="60" height="20" fill="#0039a6"/><rect y="40" width="60" height="20" fill="#d52b1e"/></svg>',
@@ -397,6 +404,67 @@ async function joinRoom(code){
   }catch(e){S.tm.off=true}
 }
 function emitScore(){try{FBP.then(F=>F.FS.setDoc(F.FS.doc(F.db,'games/'+S.tm.code+'/players/'+S.id),{nick:S.u.nick,score:S.q&&S.q.mode==='team'?S.q.score:0,n:S.q&&S.q.mode==='team'?S.q.n:0,t:Date.now()}))}catch(e){}}
+const isW=p=>p!=='.'&&p<'a',G={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},DN=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],DK=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+function att(b,s,by){const r=s>>3,c=s&7,g=(a,d)=>a>=0&&a<8&&d>=0&&d<8?b[a*8+d]:'',P=x=>by==='w'?x.toUpperCase():x,pr=by==='w'?1:-1;
+ if(g(r+pr,c-1)===P('p')||g(r+pr,c+1)===P('p'))return 1;
+ for(const[x,y]of DN)if(g(r+x,c+y)===P('n'))return 1;
+ for(const[x,y]of DK)if(g(r+x,c+y)===P('k'))return 1;
+ for(const[x,y]of DK){let a=r+x,d=c+y,p;while((p=g(a,d))==='.'){a+=x;d+=y}if(p===P('q')||p===P(x&&y?'b':'r'))return 1}
+ return 0}
+function gen(s,c){const b=s.b,W=c==='w',o=[],ok=(a,d)=>a>=0&&a<8&&d>=0&&d<8,mine=q=>q!=='.'&&isW(q)===W;
+ for(let i=0;i<64;i++){const p=b[i];if(p==='.'||isW(p)!==W)continue;const r=i>>3,f=i&7,t=p.toLowerCase(),ad=(to,x)=>o.push({f:i,t:to,x});
+  if(t==='p'){const dr=W?-1:1;if(ok(r+dr,f)&&b[(r+dr)*8+f]==='.'){ad((r+dr)*8+f);if(r===(W?6:1)&&b[(r+2*dr)*8+f]==='.')ad((r+2*dr)*8+f,'dp')}
+   for(const dc of[-1,1])if(ok(r+dr,f+dc)){const to=(r+dr)*8+f+dc,q=b[to];if(q!=='.'&&!mine(q))ad(to);else if(q==='.'&&to===s.ep)ad(to,'ep')}}
+  else if(t==='n'||t==='k'){for(const[x,y]of t==='n'?DN:DK)if(ok(r+x,f+y)&&!mine(b[(r+x)*8+f+y]))ad((r+x)*8+f+y);
+   if(t==='k'&&i===(W?60:4)){const e=W?'b':'w',R=W?'R':'r',K=W?'K':'k',Q=W?'Q':'q';
+    if(s.cr.includes(K)&&b[i+1]==='.'&&b[i+2]==='.'&&b[i+3]===R&&!att(b,i,e)&&!att(b,i+1,e)&&!att(b,i+2,e))ad(i+2,'ck');
+    if(s.cr.includes(Q)&&b[i-1]==='.'&&b[i-2]==='.'&&b[i-3]==='.'&&b[i-4]===R&&!att(b,i,e)&&!att(b,i-1,e)&&!att(b,i-2,e))ad(i-2,'cq')}}
+  else for(const[x,y]of DK){if(t==='r'&&x&&y||t==='b'&&!(x&&y))continue;let a=r+x,d=f+y;while(ok(a,d)){const q=b[a*8+d];if(q==='.')ad(a*8+d);else{if(!mine(q))ad(a*8+d);break}a+=x;d+=y}}}
+ return o}
+function ap(s,m){const b=s.b.slice(),p=b[m.f],W=isW(p);b[m.t]=p;b[m.f]='.';
+ if(m.x==='ep')b[m.t+(W?8:-8)]='.';
+ if(m.x==='ck'){b[m.t-1]=b[m.t+1];b[m.t+1]='.'}
+ if(m.x==='cq'){b[m.t+1]=b[m.t-2];b[m.t-2]='.'}
+ if(p.toLowerCase()==='p'&&(m.t<8||m.t>55))b[m.t]=W?'Q':'q';
+ let cr=s.cr;const del=x=>{cr=cr.replace(x,'')};
+ if(p==='K'){del('K');del('Q')}if(p==='k'){del('k');del('q')}
+ for(const[q,ch]of[[63,'K'],[56,'Q'],[7,'k'],[0,'q']])if(m.f===q||m.t===q)del(ch);
+ return{b,cr,ep:m.x==='dp'?(m.f+m.t)/2:-1,turn:W?'b':'w'}}
+function leg(s){const c=s.turn,e=c==='w'?'b':'w';return gen(s,c).filter(m=>{const n=ap(s,m);return!att(n.b,n.b.indexOf(c==='w'?'K':'k'),e)})}
+const inChk=s=>!!att(s.b,s.b.indexOf(s.turn==='w'?'K':'k'),s.turn==='w'?'b':'w');
+
+const isOn=p=>p.seenAt&&Date.now()-p.seenAt<12e4;
+const ACT={les:'проходит урок|dars ötmoqda',dict:'повторяет слова|söz takrorlamoqda',memo:'играет в пары|juftlik öynamoqda',tf:'играет «верно/неверно»|«töğri/notöğri» öynamoqda',gram:'учит грамматику|grammatika örganmoqda',team:'в командной игре|jamoaviy öyinda',chess:'играет в шахматы|shaxmat öynamoqda',home:'в приложении|ilovada'};
+const actKey=()=>({lesson:'les',dict:'dict',memo:'memo',tf:'tf',gram:'gram',team:'team',chess:'chess'}[S.scr]||'home');
+const stat=p=>{if(isOn(p))return B2(ACT[p.act]||ACT.home);if(!p.seenAt)return B2('не в сети|tarmoqda emas');const m=Math.max(1,Math.round((Date.now()-p.seenAt)/6e4)),n=m<60?m:m<1440?Math.round(m/60):Math.round(m/1440);return m<60?B2(`был(а) в сети ${n} мин назад|${n} daqiqa oldin tarmoqda edi`):m<1440?B2(`был(а) в сети ${n} ч назад|${n} soat oldin tarmoqda edi`):B2(`был(а) в сети ${n} дн назад|${n} kun oldin tarmoqda edi`)};
+function note(t,fn){const d=document.createElement('div');d.className='pop';d.setAttribute('role','status');d.style.cursor='pointer';d.textContent=t;d.onclick=()=>{d.remove();fn&&fn()};document.body.appendChild(d);setTimeout(()=>d.remove(),7000)}
+async function beat(){if(!S.db||!S.u||document.hidden)return;try{const F=await FBP;await F.FS.setDoc(F.FS.doc(F.db,'profiles/'+S.id),{seenAt:Date.now(),act:actKey()},{merge:true});
+ const q=await F.FS.getDocs(F.FS.query(F.FS.collection(F.db,'chess'),F.FS.where('bid','==',S.id)));S.seenInv=S.seenInv||{};
+ q.docs.forEach(d=>{const g=d.data();if(g.st==='invite'&&Date.now()-g.t<864e5&&!S.seenInv[d.id]){S.seenInv[d.id]=1;note(g.wn+' '+B2('приглашает вас в шахматы|sizni shaxmatga taklif qilmoqda'),()=>{S.scr='rank';S.rk.tab='fr';render();loadRank()})}})}catch(e){}}
+setInterval(beat,45000);document.addEventListener('visibilitychange',beat);
+async function chOpen(id){const F=await FBP;if(S.chUn)S.chUn();S.chId=id;S.cs=null;S.ch=null;S.scr='chess';render();S.chUn=F.FS.onSnapshot(F.FS.doc(F.db,'chess/'+id),sn=>{if(sn.exists()){S.ch=sn.data();if(S.scr==='chess')render()}})}
+function frHTML(){const r=S.rk,fr=(r.rows||[]).filter(p=>p.id!==S.id),gm=r.games||[];
+ const gh=gm.map(g=>{const me=g.wid===S.id,o=me?g.bn:g.wn,bt=(a,t)=>`<button class='say' data-a='${a}' data-v='${g.id}'>${t}</button>`;let tx,b;
+  if(g.st==='invite'&&!me){tx=B2('приглашает вас в шахматы|sizni shaxmatga taklif qilmoqda');b=bt('chacc',B2('Принять|Qabul qiliş'))+bt('chdec',B2('Отклонить|Rad etiş'))}
+  else if(g.st==='invite'){tx=B2('ждём ответа|javob kutilmoqda');b=bt('chopen',B2('Открыть|Oçiş'))}
+  else{tx=g.turn===(me?'w':'b')?B2('ваш ход|sizning yurişingiz'):B2('ход соперника|raqib yurişi');b=bt('chopen',B2('Играть|Öynaş'))}
+  return`<div class='card' style='display:flex;align-items:center;gap:10px;flex-wrap:wrap'><span style='flex:1'><b>${esc(o)}</b><br><span class='mut'>${tx}</span></span>${b}</div>`}).join('');
+ const fh=fr.length?fr.map(p=>`<div class='card' data-a='pv' data-v='${p.id}' style='display:flex;align-items:center;gap:12px;cursor:pointer'>${av(p,44)}<span style='flex:1'><b>${esc(p.nick)}</b><br><span class='mut'><i class='od ${isOn(p)?'on':''}'></i>${esc(stat(p))}</span></span><button class='say' data-a='chnew' data-v='${p.id}'>${B2('Шахматы|Shaxmat')}</button></div>`).join(''):`<p class='mut'>${B2('Друзей пока нет. Введите ник выше или откройте профиль игрока из рейтинга.|Hozircha dost yöq. Yuqorida nik kiriting yoki reytingdan öyinçi profilini oçing.')}</p>`;
+ return(gh?`<p style='margin:16px 0 0'><b>${B2('Шахматы|Shaxmat')}</b></p>`+gh:'')+`<p style='margin:16px 0 0'><b>${B2('Друзья|Döstlar')}</b></p>`+fh}
+function pvHTML(){const u=S.u,p=S.pv,fr=u.friends.includes(p.id),on=isOn(p),ids=p.ach||[];
+ return`<div class='row'><button class='say' data-a='pvback'>${B2('Назад|Orqaga')}</button></div><div class='row' style='justify-content:flex-start;gap:16px'>${av(p,72)}<div><h1 style='margin:0'>${esc(p.nick)}</h1><span class='mut'><i class='od ${on?'on':''}'></i>${esc(stat(p))}</span></div></div>
+<div class='card'><div class='w'><span>${B2('Очки|Ochko')}</span><b>${+p.xp||0}</b></div><div class='w'><span>${B2('Уроков|Darslar')}</span><b>${+p.lessons||0}</b></div><div class='w'><span>${B2('Достижений|Yutuqlar')}</span><b>${ids.length}</b></div></div>
+${p.bio?`<div class='card'>${esc(p.bio)}</div>`:''}
+<div class='card'><b>${B2('Достижения|Yutuqlar')}</b><p class='mut' style='margin:6px 0 0'>${ids.map(i=>AC.find(a=>a[0]===i)).filter(Boolean).map(a=>esc(T(B2(a[1])))).join(' · ')||B2('Пока нет|Hozircha yöq')}</p></div>`+(p.id===S.id?'':`<button class='btn' data-a='${fr?'unfr':'addid'}' data-v='${p.id}'>${fr?B2('Убрать из друзей|Dostlardan öçiriş'):B2('Добавить в друзья|Dostlarga qöşiş')}</button>`+(fr?`<button class='btn alt' data-a='chnew' data-v='${p.id}'>${B2('Играть в шахматы|Shaxmat öynaş')}</button>`:''))}
+function chessHTML(){const g=S.ch;if(!g)return`<p class='mut'>${B2('Загрузка…|Yuklanmoqda…')}</p>`;
+ const me=g.wid===S.id?'w':'b',s={b:g.bd.split(''),cr:g.cr,ep:g.ep,turn:g.turn},play=g.st==='play',legal=play&&g.turn===me?leg(s):[],sel=S.cs,tg=sel!=null?legal.filter(m=>m.f===sel).map(m=>m.t):[],flip=me==='b';
+ let c='';for(let k=0;k<64;k++){const i=flip?63-k:k,q=g.bd[i];c+=`<button class='chc ${((i>>3)+(i&7))%2?'d':'l'} ${i===sel?'sel':''} ${g.last&&(g.last[0]===i||g.last[1]===i)?'lm':''}' data-a='chsq' data-v='${i}' aria-label='${'abcdefgh'[i&7]}${8-(i>>3)}'>${q!=='.'?`<span class='${isW(q)?'chw':'chb'}'>${G[q.toLowerCase()]}</span>`:''}${tg.includes(i)?`<i class='chdot'></i>`:''}</button>`}
+ const o=me==='w'?g.bn:g.wn;let m;
+ if(g.st==='invite')m=me==='w'?B2('Ждём, пока соперник примет приглашение|Raqib taklifni qabul qilişini kutamiz'):B2('Примите приглашение в списке друзей|Taklifni döstlar röyxatida qabul qiling');
+ else if(g.st==='done')m=g.res==='draw'?B2('Ничья|Durang'):g.res===me?B2('Вы победили!|Siz yutdingiz!'):B2('Вы проиграли|Siz yutqazdingiz');
+ else if(g.st==='declined')m=B2('Соперник отклонил приглашение|Raqib taklifni rad etdi');
+ else m=g.turn===me?B2('Ваш ход|Sizning yurişingiz')+(inChk(s)?B2('. Вам шах!|. Sizga şah!'):''):B2('Ход соперника|Raqib yurişi');
+ return`<div class='row'><h2 style='margin:0'>${B2('Шахматы|Shaxmat')}: ${esc(o)}</h2><button class='say' data-a='chexit'>${B2('Выйти|Çiqiş')}</button></div><p class='mut' style='margin:4px 0'>${me==='w'?B2('Вы играете белыми|Siz oq donalar bilan öynaysiz'):B2('Вы играете чёрными|Siz qora donalar bilan öynaysiz')}</p><p role='status'><b>${m}</b></p><div class='chbd' translate='no'>${c}</div>`+(play?`<button class='btn alt' data-a='chres'>${B2('Сдаться|Taslim bölış')}</button>`:'')}
 function view(){
   const u=S.u;
   if(S.scr==='auth')return uiSwitch()+`<h1 class="hi">${ic('globe',30,'var(--pri)')} Wordly</h1><p class="mut">Войдите или создайте аккаунт, чтобы сохранять прогресс.</p>
@@ -439,6 +507,8 @@ function view(){
     if(q){const h=qHTML();return h?`<h2>Повторение</h2>${h}`:`<div class='card c'><h2>Готово!</h2><p class='big'>${q.score} из ${q.ids.length}</p></div><button class='btn' data-a='dback'>К словарю</button>`}
     return`<h1 class='hi'>${ic('library',26,'var(--pri)')} Словарь</h1><p class='mut'>${LG[L].n}: изучено ${d.length*4} из ${WD.length} слов.</p><button class='btn' data-a='review'>Проверить себя по словам</button>`+TH.map((t,i)=>`<div class='card'><b>${t[0]}</b>`+[0,1,2,3].map(k=>{const j=t[1]+k;return`<div class='w'><span><b dir='${dir(L)}'>${WD[j][LG[L].i]}</b>${L==='ar'?` <span class='mut'>${WD[j][3]}</span>`:''} ${d.includes(i)?`<span style="color:var(--ok)">${ic('check',16,'',3)}</span>`:''}<br><span class='mut' dir='${dir(B)}'>${WD[j][LG[B].i]}</span></span><button class='say' data-a='say' data-v='${j}'>Озвучить</button></div>`}).join('')+`</div>`).join('')+`<h2 style='margin-top:18px'>Правила</h2>`+GR[L].map(r=>`<div class='card'><b>${r[0]}</b><p class='mut' style='margin:6px 0 0'>${r[1]}</p></div>`).join('');
   }
+  if(S.scr==='pv'&&S.pv)return pvHTML();
+  if(S.scr==='chess')return chessHTML();
   if(S.scr==='rank'){
     const r=S.rk,tab=(k,n)=>`<button class='say' data-a='rk' data-v='${k}' aria-pressed='${r.tab===k}'>${n}</button>`;
     let h=`<h1 class='hi'>${ic('trophy',28,'#f5a623')} Рейтинг</h1><div class='tg'>${tab('all','Общий')}${tab('cls','Класс')}${tab('fr','Друзья')}</div>`;
@@ -449,11 +519,13 @@ function view(){
     }
     if(r.tab==='fr')h+=`<input id='fn' placeholder='Никнейм друга' maxlength='16'><button class='btn' data-a='addfr'>Добавить в друзья</button>`;
     if(r.msg)h+=`<p class='err' role='status'>${esc(r.msg)}</p>`;
-    return h+`<p style='margin:16px 0 0'><b>${r.tab==='all'?'Все игроки':r.tab==='cls'?(r.cur?'Класс '+esc(r.cur):'Выберите класс'):'Вы и друзья'}</b></p>`+(r.rows.length?podium(r.rows.slice(0,3))+(r.rows.length>3?`<div class='card' style='margin-top:0;border-radius:0 0 18px 18px'>${r.rows.slice(3).map((p,i)=>`<div class='w'><span><span style='display:inline-flex;vertical-align:middle;margin-right:8px'>${av(p,34)}</span>${i+4}. ${esc(p.nick)}<br><span class='mut'>Уроков: ${+p.lessons||0}</span></span><b>${+p.xp||0}</b></div>`).join('')}</div>`:''):`<p class='mut'>Пока никого нет.</p>`);
+    if(r.tab==='fr')return h+frHTML();
+    return h+`<p style='margin:16px 0 0'><b>${r.tab==='all'?'Все игроки':r.tab==='cls'?(r.cur?'Класс '+esc(r.cur):'Выберите класс'):'Вы и друзья'}</b></p>`+(r.rows.length?podium(r.rows.slice(0,3))+(r.rows.length>3?`<div class='card' style='margin-top:0;border-radius:0 0 18px 18px'>${r.rows.slice(3).map((p,i)=>`<div class='w' data-a='pv' data-v='${p.id}' style='cursor:pointer'><span><span style='display:inline-flex;vertical-align:middle;margin-right:8px'>${av(p,34)}</span>${i+4}. ${esc(p.nick)}<br><span class='mut'>Уроков: ${+p.lessons||0}</span></span><b>${+p.xp||0}</b></div>`).join('')}</div>`:''):`<p class='mut'>Пока никого нет.</p>`);
   }
   if(S.scr==='prof')return`<div class='row' style='justify-content:flex-start;gap:16px'>${okImg(u.photo)?`<img class='av' src='${u.photo}' alt='Ваше фото'>`:`<div class='av'>${esc(u.nick.slice(0,1).toUpperCase())}</div>`}<div><h1>${esc(u.nick)}</h1><p class='mut' style='margin:0'>${u.role==='teacher'?'Учитель':'Студент'}</p></div></div><label class='btn alt' style='text-align:center;cursor:pointer'>Загрузить фото<input id='ph' type='file' accept='image/*' hidden></label><div class='card'><b>${B2('Никнейм|Nikneym')}</b><input id='nn' maxlength='16' value='${esc(u.nick)}'><p class='mut' style='margin:8px 0 0'>${B2('Менять можно раз в неделю. Вход остаётся по прежнему логину.|Haftada bir marta özgartirsa bölad. Kiriş avvalgi login bilan qoladi.')}</p><button class='btn' data-a='chnick'>${B2('Сменить ник|Nikni özgartiriş')}</button></div><div class='card'><b>О себе</b><input id='full' maxlength='41' value='${esc(u.full||'')}' placeholder='${esc(B2('Имя и фамилия (для сертификата)|Ism va familiya (sertifikat uçun)'))}'><textarea id='bio' maxlength='200' placeholder='Расскажите о себе: откуда вы, зачем учите языки' style='width:100%;min-height:80px;margin-top:8px;padding:10px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);font:inherit;color:inherit'>${esc(u.bio||'')}</textarea><button class='btn' data-a='savebio'>Сохранить</button></div><div class='st'><div class='card'><b>${ic('star',24,'#f5a623',2,'currentColor')} ${u.xp}</b>очков</div><div class='card'><b>${ic('book',24,'var(--pri)')} ${tot(u)}</b>уроков пройдено</div><div class='card'><b>${ic('message',24,'#35a6e8')} ${tot(u)*4}</b>слов изучено</div><div class='card'><b>${ic('type',24,'#1f9d6b')} ${Object.entries(u.al||{}).reduce((s,[l,a])=>s+a.reduce((x,i)=>x+chunk(l,i).length,0),0)}</b>букв изучено</div><div class='card'><b>${ic('globe',24,'#8a5cf6')} ${u.langs.length}</b>языков</div></div><h2 class='hi' style='margin-top:18px'>${ic('target',22,'#d64550')} Цель дня</h2><div class='tg'>${[20,30,50].map(n=>`<button class='say' data-a='goal' data-v='${n}' aria-pressed='${(u.goal||30)===n}'>${n} очков</button>`).join('')}</div><h2 class='hi' style='margin-top:18px'>${ic('cap',24,'var(--pri)')} Сертификаты</h2>${certsHTML()}<h2 class='hi' style='margin-top:18px'>${ic('award',24,'#f5a623')} Достижения</h2>`+AC.map(a=>`<div class="card ach ${u.ach.includes(a[0])?'on':''}"><b class="hb">${u.ach.includes(a[0])?ic('award',22,'#f5a623',2,'#ffd54a'):ic('lock',20,'var(--mut)')} ${B2(a[1])}</b><br><span class="mut">${B2(a[2])}</span></div>`).join('')+instHTML()+uiSwitch()+`<button class="btn alt" data-a="out">Выйти из аккаунта</button>`;
 }
 function render(){
+  {const ak=actKey();if(ak!==S.lak){S.lak=ak;beat()}}
   applyAL();document.documentElement.lang=UI()==='uz'?'uz':'ru';const ap=$('#app');ap.innerHTML=view()+(S.toast?`<p class="card c" role="status">${esc(S.toast)}</p>`:'');S.toast='';
   const key=S.scr+(S.les?S.les.step:'')+(S.tm?'t':'')+(S.q?S.q.n:'');
   if(key!==S.key){S.key=key;ap.classList.remove('pg');void ap.offsetWidth;ap.classList.add('pg')}
@@ -484,6 +556,19 @@ document.addEventListener('click',async e=>{
   else if(a==='mkcls'){const n=$('#cn').value.trim();if(!n||!S.db)return;const code=String(10000+Math.floor(Math.random()*90000));try{await S.db.doc('classes/'+code).set({name:n,teacher:u.nick,tid:S.id});u.classes.push(code);saveU();S.rk.cur=code;S.rk.msg='Класс создан. Код для учеников: '+code}catch(x){S.rk.msg='Не удалось создать класс'}return loadRank()}
   else if(a==='joincls'){const c=$('#cc').value.trim();if(!c||!S.db)return;try{const s=await S.db.doc('classes/'+c).get();if(!s.exists){S.rk.msg='Класс с таким кодом не найден';return render()}if(!u.classes.includes(c)){u.classes.push(c);saveU()}S.rk.cur=c;S.rk.msg='Вы вступили в класс'}catch(x){S.rk.msg='Не удалось вступить'}return loadRank()}
   else if(a==='addfr'){const n=$('#fn').value.trim();if(!n||!S.db)return;try{const qs=await S.db.collection('profiles').where('nickl','==',n.toLowerCase()).limit(1).get();if(qs.empty)S.rk.msg='Игрок не найден';else{const id=qs.docs[0].id;if(id===S.id)S.rk.msg='Это вы';else if(u.friends.includes(id))S.rk.msg='Уже в друзьях';else{u.friends.push(id);saveU();S.rk.msg='Друг добавлен'}}}catch(x){S.rk.msg='Не удалось добавить'}return loadRank()}
+  else if(a==='pv'){const p=(S.rk.rows||[]).find(x=>x.id===v);if(p){S.pv=p;S.scr='pv'}}
+  else if(a==='pvback'){S.scr='rank';render();return loadRank()}
+  else if(a==='addid'){if(!u.friends.includes(v))u.friends.push(v);saveU();S.toast=B2('Друг добавлен|Dost qöşildi')}
+  else if(a==='unfr'){u.friends=u.friends.filter(x=>x!==v);saveU();S.toast=B2('Убран из друзей|Dostlardan öçirildi')}
+  else if(a==='chnew'){const p=(S.rk.rows||[]).find(x=>x.id===v)||(S.pv&&S.pv.id===v?S.pv:null);if(!p||!S.db)return;try{const F=await FBP,id=Math.random().toString(36).slice(2,8);await F.FS.setDoc(F.FS.doc(F.db,'chess/'+id),{wid:S.id,bid:v,wn:u.nick,bn:p.nick,bd:'rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR',cr:'KQkq',ep:-1,turn:'w',st:'invite',res:'',last:null,t:Date.now()});return chOpen(id)}catch(x){S.toast=B2('Не удалось создать партию|Partiyani yaratib bölmadi')}}
+  else if(a==='chopen')return chOpen(v);
+  else if(a==='chacc'||a==='chdec'){try{const F=await FBP;await F.FS.updateDoc(F.FS.doc(F.db,'chess/'+v),{st:a==='chacc'?'play':'declined',t:Date.now()});if(a==='chacc')return chOpen(v);return loadRank()}catch(x){S.toast=B2('Не удалось ответить|Javob berib bölmadi')}}
+  else if(a==='chexit'){if(S.chUn){S.chUn();S.chUn=null}S.scr='rank';S.rk.tab='fr';render();return loadRank()}
+  else if(a==='chres'){const g=S.ch;if(!g||g.st!=='play')return;const me=g.wid===S.id?'w':'b',up={st:'done',res:me==='w'?'b':'w',t:Date.now()};Object.assign(g,up);try{const F=await FBP;await F.FS.updateDoc(F.FS.doc(F.db,'chess/'+S.chId),up)}catch(x){}}
+  else if(a==='chsq'){const g=S.ch;if(!g||g.st!=='play')return;const me=g.wid===S.id?'w':'b';if(g.turn!==me)return;const i=+v,st={b:g.bd.split(''),cr:g.cr,ep:g.ep,turn:g.turn},pc=st.b[i],m=S.cs!=null?leg(st).find(x=>x.f===S.cs&&x.t===i):null;
+    if(m){const n=ap(st,m),up={bd:n.b.join(''),cr:n.cr,ep:n.ep,turn:n.turn,last:[m.f,m.t],t:Date.now()};if(!leg(n).length){up.st='done';up.res=inChk(n)?me:'draw'}
+      S.cs=null;Object.assign(g,up);render();try{const F=await FBP;await F.FS.updateDoc(F.FS.doc(F.db,'chess/'+S.chId),up)}catch(x){S.toast=B2('Не удалось сделать ход|Yuriş qilib bölmadi')}}
+    else S.cs=(pc!=='.'&&(isW(pc)?'w':'b')===me)?i:null}
   else if(a==='inst'){const e=S.inst;S.inst=null;if(e)e.prompt()}
   else if(a==='chnick'){const n=($('#nn')||{}).value.trim(),left=(u.nickAt||0)+6048e5-Date.now();
     if(n===u.nick){}
@@ -509,7 +594,7 @@ document.addEventListener('click',async e=>{
   else if(a==='sayq'){say(WD[S.q.ids[S.q.n]][LG[u.lang].i],u.lang);return}
   else if(a==='totest'){const t=TH[S.les.i];S.les.step='quiz';startQ(shuf([0,1,2,3].map(k=>t[1]+k)),'lesson')}
   else if(a==='home'){S.scr='home';S.les=null}
-  else if(a==='go'){S.scr=v;if(v!=='lesson')S.les=null;if(v==='rank'){S.rk.msg='';render();return loadRank()}}
+  else if(a==='go'){if(S.chUn){S.chUn();S.chUn=null}S.scr=v;if(v!=='lesson')S.les=null;if(v==='rank'){S.rk.msg='';render();return loadRank()}}
   else if(a==='pick'){const q=S.q;if(q.pick!==null)return;q.pick=+v;snd(q.pick===q.ids[q.n]?'ok':'bad');if(q.pick===q.ids[q.n])q.score++;if(q.mode==='team'){emitScore()}}
   else if(a==='next'){const q=S.q;q.n++;q.pick=null;q.opts=null;q.tiles=null;q.built=null;if(q.n>=q.ids.length)snd('win');
     if(q.n>=q.ids.length){
