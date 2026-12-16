@@ -95,6 +95,10 @@ nav button{flex:1;max-width:160px;border:0;background:none;padding:8px;border-ra
 .pc.first .bs::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%);transform:translateX(-120%);animation:shine 3s ease-in-out 1.6s infinite}
 @keyframes shine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(120%)}}
 @media (prefers-reduced-motion:reduce){.pc,.pc .cr,.crown,.avw,.rays,.sp,.bs,.pc.first .bs::after{animation:none!important}.cf{display:none}.sp{opacity:1}}
+nav[hidden]{display:none}
+.pop{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,460px);background:var(--sf);color:var(--ink);border:3px solid var(--acc);border-radius:18px;padding:12px 18px;box-shadow:0 8px 30px rgba(0,0,0,.28);animation:popin .5s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes popin{from{opacity:0;transform:translate(-50%,-40px) scale(.8)}}
+@media (prefers-reduced-motion:reduce){.pop{animation:none}}
 </style>
 <script>window.FBP=new Promise(r=>{window.FBres=r});</script>
 <script type="module">
@@ -127,6 +131,7 @@ const UZ=['salom','rahmat','ha','yöq','suv','non','sut','olma','uy','döst','on
 const TH=[['Приветствия',0],['Еда и вода',4],['Дом и семья',8],['Время',12]];
 const LG={ru:{n:'Русский',i:0,v:'ru-RU'},en:{n:'English',i:1,v:'en-US'},ar:{n:'العربية',i:2,v:'ar-SA'},uz:{n:'Özbekça',i:4,v:'uz-UZ'}};
 const AC=[['a1','Первый шаг','Пройдите первый урок',u=>tot(u)>=1],['a2','Трудолюбие','Пройдите 3 урока',u=>tot(u)>=3],['a3','Сотня','Наберите 100 очков',u=>u.xp>=100],['a4','Командный игрок','Сыграйте в командной игре',u=>u.team>0],['a5','Полиглот','Начните изучать 2 языка',u=>u.langs.length>=2],['a6','Знаток алфавита','Пройдите весь алфавит',u=>Object.entries(u.al||{}).some(([l,a])=>a.length>=Math.ceil(AL[l].length/7))],['a7','Серия 3 дня','Занимайтесь 3 дня подряд',u=>(u.streak||0)>=3]];
+['ru','en','ar','uz'].forEach(L=>{const n=LG[L].n;AC.push([L+'1',n+': первый урок|'+n+': birinçi dars','Пройдите первый урок этого языка|Bu tilning birinçi darsini öting',u=>(u.done[L]||[]).length>=1],[L+'2',n+': все уроки|'+n+': barça darslar','Пройдите все уроки языка|Tilning barça darslarini öting',u=>(u.done[L]||[]).length>=TH.length],[L+'3',n+': грамматика|'+n+': grammatika','Пройдите 2 мини-урока языка|Tilning 2 ta mini-darsini öting',u=>((u.gd||{})[L]||[]).length>=2],[L+'4',n+': алфавит|'+n+': alifbo','Пройдите весь алфавит языка|Tilning butun alifbosini öting',u=>((u.al||{})[L]||[]).length>=Math.ceil(AL[L].length/7)])});
 const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem={},ls={g(k){try{const v=localStorage.getItem(k);return v!==null?v:(mem[k]??null)}catch(e){return mem[k]??null}},s(k,v){try{localStorage.setItem(k,v)}catch(e){mem[k]=v}}};
 const S={scr:'auth',mode:'in',err:'',u:null,q:null,les:null,tm:null,role:'student',f:{},db:null,id:null,rk:{tab:'all',rows:[],cls:[],msg:''}};
@@ -134,7 +139,7 @@ const tot=u=>Object.values(u.done).reduce((a,b)=>a+b.length,0);
 const UI=()=>(S.u&&S.u.ui)||ls.g('poly-ui')||'ru',base=()=>UI(),dir=l=>l==='ar'?'rtl':'ltr';
 const K=n=>'poly-u:'+n.toLowerCase();
 const saveU=()=>{track();ls.s(K(S.u.nick),JSON.stringify(S.u));chkAch();sync()};
-function chkAch(){AC.forEach(a=>{if(!S.u.ach.includes(a[0])&&a[3](S.u)){S.u.ach.push(a[0]);ls.s(K(S.u.nick),JSON.stringify(S.u));S.toast='Достижение: '+a[1]}})}
+function chkAch(){AC.forEach(a=>{if(!S.u.ach.includes(a[0])&&a[3](S.u)){S.u.ach.push(a[0]);ls.s(K(S.u.nick),JSON.stringify(S.u));(S.pop=S.pop||[]).push(a)}})}
 async function hp(p,s){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveBits']);const b=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(s),iterations:100000,hash:'SHA-256'},k,256);return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 let AX;
 function tone(f,t0,d,ty,v){const o=AX.createOscillator(),g=AX.createGain(),t=AX.currentTime+t0;o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AX.destination);o.start(t);o.stop(t+d)}
@@ -163,6 +168,8 @@ en:[['Глагол to be','I am, you are, he/she/it is. Пример: She is a s
 ru:[['Род существительных','Мужской (дом), женский (книга), средний (окно). От рода зависят окончания слов.'],['Падежи','В русском 6 падежей. Пример: Я вижу книгу (винительный падеж, вопрос «кого? что?»).'],['Глагол «быть»','В настоящем времени он не нужен: «Я студент», а не «Я есть студент».'],['Прошедшее время','Мужской род: -л, женский: -ла, средний: -ло. Он читал, она читала, оно лежало.']],
 ar:[['Направление письма','Арабский пишут справа налево. Буквы меняют форму в начале, середине и конце слова.'],['Артикль «аль»','Приставка ال делает слово определённым: كتاب (книга) → الكتاب (эта книга).'],['Нет глагола «быть»','В настоящем времени его не говорят: أنا طالب (ана талиб) = я студент.'],['Род','Женский род часто оканчивается на ة: طالب (студент) → طالبة (студентка).']],
 uz:[['Порядок слов','Сказуемое стоит в конце: Men kitob öqiyman (я книгу читаю).'],['Множественное число','Окончание -lar: kitob → kitoblar.'],['Принадлежность','-im: мой, -ing: твой. Kitobim: моя книга, kitobing: твоя книга.'],['Вопрос','Частица -mi: Siz talabamisiz? (Вы студент?)']]};
+const rndNick=()=>{const p=a=>a[Math.floor(Math.random()*a.length)];return p(['Fast','Cool','Brave','Wise','Happy','Lucky','Swift','Bold','Calm','Neon'])+p(['Fox','Wolf','Bear','Lion','Hawk','Owl','Tiger','Panda','Lynx','Deer'])+(10+Math.floor(Math.random()*90))};
+const keepF=()=>{S.f.n=($('#nick')||{}).value||'';S.f.fn=($('#fname')||{}).value||'';S.f.ln=($('#lname')||{}).value||''};
 const dayS=()=>new Date().toLocaleDateString('sv'),yS=()=>new Date(Date.now()-864e5).toLocaleDateString('sv');
 function track(){const u=S.u,d=dayS(),dl=u.xp-(u.seen||0);u.seen=u.xp;if(!u.td||u.td.d!==d)u.td={d,xp:0};if(dl>0){u.td.xp+=dl;if(u.last!==d){u.streak=u.last===yS()?(u.streak||0)+1:1;u.last=d}}}
 function goalCard(){const u=S.u,g=u.goal||30,x=u.td&&u.td.d===dayS()?u.td.xp:0,al=u.last===dayS()||u.last===yS();return`<div class='card'><div class='row'><b>Серия: ${al?u.streak||0:0} дн.</b><span class='mut'>Цель дня: ${Math.min(x,g)} из ${g}</span></div><div class='bar' style='margin:8px 0 0'><i style='width:${Math.min(100,x/g*100)}%'></i></div></div>`}
@@ -172,7 +179,7 @@ function makeCert(L){
   x.textAlign='center';x.fillStyle='#1b1f3b';
   x.font='800 64px '+F;x.fillText('Сертификат',600,190);
   x.font='500 30px '+F;x.fillText('Подтверждаем, что',600,270);
-  x.font='800 72px '+F;x.fillText(S.u.nick,600,380);
+  {const nm=S.u.full||S.u.nick;x.font='800 '+(nm.length>18?48:72)+'px '+F;x.fillText(nm,600,380)}
   x.font='500 30px '+F;x.fillText('прошёл(а) базовый курс: '+LG[L].n,600,460);x.fillText('Алфавит и '+TH.length+' тематических урока',600,510);x.fillText(new Date().toLocaleDateString('ru-RU'),600,600);
   x.font='800 40px '+F;x.fillStyle='#3a46d6';x.fillText('Wordly',600,690);
   x.font='500 20px '+F;x.fillStyle='#5d6486';x.fillText('Created by Pahlavon Ashurov, Tashkent University of Humanities',600,730);
@@ -219,16 +226,17 @@ async function attach(uid,nick){
   norm();
 }
 async function auth(){
-  const n=$('#nick').value.trim(),p=$('#pw').value;
+  const n=$('#nick').value.trim(),p=$('#pw').value,fn=(($('#fname')||{}).value||'').trim(),ln=(($('#lname')||{}).value||'').trim();S.f.n=n;S.f.fn=fn;S.f.ln=ln;
   if(!/^[A-Za-z0-9._-]{3,16}$/.test(n)){S.err='Никнейм: 3–16 символов, латиница, цифры, точка, дефис или подчёркивание';return render()}
   if(p.length<6){S.err='Пароль: не короче 6 символов';return render()}
+  const nr=/^[\p{L}][\p{L} .'’-]{1,19}$/u;if(S.mode==='up'&&!(nr.test(fn)&&nr.test(ln))){S.err=B2('Введите имя и фамилию (2–20 букв), они нужны для сертификата|Ism va familiyani kiriting (2–20 harf), sertifikat uçun kerak');return render()}
   S.err='Подождите…';render();
   const email=n.toLowerCase()+'@wordly.app';
   try{
     const F=await Promise.race([FBP,new Promise((_,j)=>setTimeout(j,10000))]);
     if(S.mode==='up'){
       const c=await F.A.createUserWithEmailAndPassword(F.auth,email,p);
-      S.u={nick:n,lang:null,langs:[],xp:0,done:{},ach:[],team:0,role:S.role,classes:[],friends:[]};
+      S.u={nick:n,fname:fn,lname:ln,full:fn+' '+ln,nickAt:0,lang:null,langs:[],xp:0,done:{},ach:[],team:0,role:S.role,classes:[],friends:[]};
       await attach(c.user.uid,n);saveU();
     }else{
       const c=await F.A.signInWithEmailAndPassword(F.auth,email,p);
@@ -391,7 +399,7 @@ function view(){
   const u=S.u;
   if(S.scr==='auth')return uiSwitch()+`<h1 class="hi">${ic('globe',30,'var(--pri)')} Wordly</h1><p class="mut">Войдите или создайте аккаунт, чтобы сохранять прогресс.</p>
   <div class="tabs"><button class="btn ${S.mode==='in'?'':'alt'}" data-a="mode" data-v="in">Вход</button><button class="btn ${S.mode==='up'?'':'alt'}" data-a="mode" data-v="up">Регистрация</button></div>
-  ${S.mode==='up'?`<div class='tg'><button class='say' data-a='role' data-v='student' aria-pressed='${S.role==='student'}'>Я студент</button><button class='say' data-a='role' data-v='teacher' aria-pressed='${S.role==='teacher'}'>Я учитель</button></div>`:''}<label>Никнейм<input id="nick" autocomplete="username" maxlength="16" value="${esc(S.f.n||'')}"></label><label>Пароль<input id="pw" type="password" autocomplete="${S.mode==='up'?'new-password':'current-password'}"></label>
+  ${S.mode==='up'?`<div class='tg'><button class='say' data-a='role' data-v='student' aria-pressed='${S.role==='student'}'>Я студент</button><button class='say' data-a='role' data-v='teacher' aria-pressed='${S.role==='teacher'}'>Я учитель</button></div>`:''}${S.mode==='up'?`<label>${B2('Имя|Ism')}<input id="fname" autocomplete="given-name" maxlength="20" value="${esc(S.f.fn||'')}"></label><label>${B2('Фамилия|Familiya')}<input id="lname" autocomplete="family-name" maxlength="20" value="${esc(S.f.ln||'')}"></label><p class="mut" style="margin:6px 0 0">${B2('Имя и фамилия будут в сертификате.|Ism va familiya sertifikatda bölad.')}</p>`:''}<label>Никнейм<input id="nick" autocomplete="username" maxlength="16" value="${esc(S.f.n||'')}"></label>${S.mode==='up'?`<button class="say" data-a="rnd" type="button" style="margin-top:8px">${B2('Случайный ник|Tasodifiy nik')}</button>`:''}<label>Пароль<input id="pw" type="password" autocomplete="${S.mode==='up'?'new-password':'current-password'}"></label>
   <div class="err" role="alert">${S.err}</div><button class="btn" data-a="auth">${S.mode==='up'?'Создать аккаунт':'Войти'}</button>
   <p class="mut c" style="margin-top:14px">Аккаунт сохраняется в облаке: входите с любого устройства.</p>`;
   if(S.scr==='pick')return`<h1>Привет, ${esc(u.nick)}!</h1><p class="mut">Какой язык хотите изучать?</p>`+uiSwitch()+Object.keys(LG).filter(l=>l!==UI()).map(l=>`<button class="node" data-a="lang" data-v="${l}"><i class="fg">${FLAG[l]||l.toUpperCase()}</i><b dir="${dir(l)}">${LG[l].n}</b></button>`).join('');
@@ -441,7 +449,7 @@ function view(){
     if(r.msg)h+=`<p class='err' role='status'>${esc(r.msg)}</p>`;
     return h+`<p style='margin:16px 0 0'><b>${r.tab==='all'?'Все игроки':r.tab==='cls'?(r.cur?'Класс '+esc(r.cur):'Выберите класс'):'Вы и друзья'}</b></p>`+(r.rows.length?podium(r.rows.slice(0,3))+(r.rows.length>3?`<div class='card' style='margin-top:0;border-radius:0 0 18px 18px'>${r.rows.slice(3).map((p,i)=>`<div class='w'><span><span style='display:inline-flex;vertical-align:middle;margin-right:8px'>${av(p,34)}</span>${i+4}. ${esc(p.nick)}<br><span class='mut'>Уроков: ${+p.lessons||0}</span></span><b>${+p.xp||0}</b></div>`).join('')}</div>`:''):`<p class='mut'>Пока никого нет.</p>`);
   }
-  if(S.scr==='prof')return`<div class='row' style='justify-content:flex-start;gap:16px'>${okImg(u.photo)?`<img class='av' src='${u.photo}' alt='Ваше фото'>`:`<div class='av'>${esc(u.nick.slice(0,1).toUpperCase())}</div>`}<div><h1>${esc(u.nick)}</h1><p class='mut' style='margin:0'>${u.role==='teacher'?'Учитель':'Студент'}</p></div></div><label class='btn alt' style='text-align:center;cursor:pointer'>Загрузить фото<input id='ph' type='file' accept='image/*' hidden></label><div class='card'><b>О себе</b><textarea id='bio' maxlength='200' placeholder='Расскажите о себе: откуда вы, зачем учите языки' style='width:100%;min-height:80px;margin-top:8px;padding:10px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);font:inherit;color:inherit'>${esc(u.bio||'')}</textarea><button class='btn' data-a='savebio'>Сохранить</button></div><div class='st'><div class='card'><b>${ic('star',24,'#f5a623',2,'currentColor')} ${u.xp}</b>очков</div><div class='card'><b>${ic('book',24,'var(--pri)')} ${tot(u)}</b>уроков пройдено</div><div class='card'><b>${ic('message',24,'#35a6e8')} ${tot(u)*4}</b>слов изучено</div><div class='card'><b>${ic('type',24,'#1f9d6b')} ${Object.entries(u.al||{}).reduce((s,[l,a])=>s+a.reduce((x,i)=>x+chunk(l,i).length,0),0)}</b>букв изучено</div><div class='card'><b>${ic('globe',24,'#8a5cf6')} ${u.langs.length}</b>языков</div></div><h2 class='hi' style='margin-top:18px'>${ic('target',22,'#d64550')} Цель дня</h2><div class='tg'>${[20,30,50].map(n=>`<button class='say' data-a='goal' data-v='${n}' aria-pressed='${(u.goal||30)===n}'>${n} очков</button>`).join('')}</div><h2 class='hi' style='margin-top:18px'>${ic('cap',24,'var(--pri)')} Сертификаты</h2>${certsHTML()}<h2 class='hi' style='margin-top:18px'>${ic('award',24,'#f5a623')} Достижения</h2>`+AC.map(a=>`<div class="card ach ${u.ach.includes(a[0])?'on':''}"><b class="hb">${u.ach.includes(a[0])?ic('award',22,'#f5a623',2,'#ffd54a'):ic('lock',20,'var(--mut)')} ${a[1]}</b><br><span class="mut">${a[2]}</span></div>`).join('')+uiSwitch()+`<button class="btn alt" data-a="out">Выйти из аккаунта</button>`;
+  if(S.scr==='prof')return`<div class='row' style='justify-content:flex-start;gap:16px'>${okImg(u.photo)?`<img class='av' src='${u.photo}' alt='Ваше фото'>`:`<div class='av'>${esc(u.nick.slice(0,1).toUpperCase())}</div>`}<div><h1>${esc(u.nick)}</h1><p class='mut' style='margin:0'>${u.role==='teacher'?'Учитель':'Студент'}</p></div></div><label class='btn alt' style='text-align:center;cursor:pointer'>Загрузить фото<input id='ph' type='file' accept='image/*' hidden></label><div class='card'><b>${B2('Никнейм|Nikneym')}</b><input id='nn' maxlength='16' value='${esc(u.nick)}'><p class='mut' style='margin:8px 0 0'>${B2('Менять можно раз в неделю. Вход остаётся по прежнему логину.|Haftada bir marta özgartirsa bölad. Kiriş avvalgi login bilan qoladi.')}</p><button class='btn' data-a='chnick'>${B2('Сменить ник|Nikni özgartiriş')}</button></div><div class='card'><b>О себе</b><input id='full' maxlength='41' value='${esc(u.full||'')}' placeholder='${esc(B2('Имя и фамилия (для сертификата)|Ism va familiya (sertifikat uçun)'))}'><textarea id='bio' maxlength='200' placeholder='Расскажите о себе: откуда вы, зачем учите языки' style='width:100%;min-height:80px;margin-top:8px;padding:10px;border:2px solid var(--ln);border-radius:12px;background:var(--sf);font:inherit;color:inherit'>${esc(u.bio||'')}</textarea><button class='btn' data-a='savebio'>Сохранить</button></div><div class='st'><div class='card'><b>${ic('star',24,'#f5a623',2,'currentColor')} ${u.xp}</b>очков</div><div class='card'><b>${ic('book',24,'var(--pri)')} ${tot(u)}</b>уроков пройдено</div><div class='card'><b>${ic('message',24,'#35a6e8')} ${tot(u)*4}</b>слов изучено</div><div class='card'><b>${ic('type',24,'#1f9d6b')} ${Object.entries(u.al||{}).reduce((s,[l,a])=>s+a.reduce((x,i)=>x+chunk(l,i).length,0),0)}</b>букв изучено</div><div class='card'><b>${ic('globe',24,'#8a5cf6')} ${u.langs.length}</b>языков</div></div><h2 class='hi' style='margin-top:18px'>${ic('target',22,'#d64550')} Цель дня</h2><div class='tg'>${[20,30,50].map(n=>`<button class='say' data-a='goal' data-v='${n}' aria-pressed='${(u.goal||30)===n}'>${n} очков</button>`).join('')}</div><h2 class='hi' style='margin-top:18px'>${ic('cap',24,'var(--pri)')} Сертификаты</h2>${certsHTML()}<h2 class='hi' style='margin-top:18px'>${ic('award',24,'#f5a623')} Достижения</h2>`+AC.map(a=>`<div class="card ach ${u.ach.includes(a[0])?'on':''}"><b class="hb">${u.ach.includes(a[0])?ic('award',22,'#f5a623',2,'#ffd54a'):ic('lock',20,'var(--mut)')} ${B2(a[1])}</b><br><span class="mut">${B2(a[2])}</span></div>`).join('')+uiSwitch()+`<button class="btn alt" data-a="out">Выйти из аккаунта</button>`;
 }
 function render(){
   applyAL();document.documentElement.lang=UI()==='uz'?'uz':'ru';const ap=$('#app');ap.innerHTML=view()+(S.toast?`<p class="card c" role="status">${esc(S.toast)}</p>`:'');S.toast='';
@@ -450,11 +458,13 @@ function render(){
   const nv=$('#nav');nv.hidden=!S.u||S.scr==='auth'||S.scr==='pick';
   nv.innerHTML=[['home','Уроки','house'],['dict','Слова','library'],['team','Игра','users'],['rank','Рейтинг','trophy'],['prof','Профиль','user']].map(x=>`<button data-a="go" data-v="${x[0]}" ${(S.scr===x[0]||(S.scr==='lesson'&&x[0]==='home'))?'aria-current="page"':''}><span class="ic">${ic(x[2],24)}</span>${x[1]}</button>`).join('');
   const th=$('#th');if(th)th.setAttribute('aria-label',UI()==='uz'?'Mavzuni almashtirish':'Сменить тему');if(UI()==='uz'){trDom(ap);trDom(nv)}
+  if(S.pop&&S.pop.length){const d=document.createElement('div');d.className='pop';d.setAttribute('role','status');d.innerHTML=ic('award',30,'#f5a623',2,'#ffd54a')+`<span><b>${B2('Достижение!|Yutuq!')}</b><br>${S.pop.map(a=>esc(T(B2(a[1])))).join('<br>')}</span>`;S.pop=[];document.body.appendChild(d);snd('win');setTimeout(()=>d.remove(),4500)}
 }
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v,u=S.u;if(a!=='pick'&&a!=='say'&&a!=='sayq')snd('click');
-  if(a==='mode'){S.f.n=($('#nick')||{}).value||'';S.mode=v;S.err=''}
-  else if(a==='role'){S.f.n=($('#nick')||{}).value||'';S.role=v}
+  if(a==='mode'){keepF();S.mode=v;S.err='';if(v==='up'&&!S.f.n)S.f.n=rndNick()}
+  else if(a==='role'){keepF();S.role=v}
+  else if(a==='rnd'){keepF();S.f.n=rndNick()}
   else if(a==='rk'){S.rk.tab=v;S.rk.msg='';render();return loadRank()}
   else if(a==='pickcls'){S.rk.cur=v;return loadRank()}
   else if(a==='review'){startQ(shuf(WD.map((_,i)=>i)).slice(0,8),'review')}
@@ -463,7 +473,7 @@ document.addEventListener('click',async e=>{
   else if(a==='goal'){u.goal=+v;saveU()}
   else if(a==='cert'){S.cert=makeCert(v)}
   else if(a==='hear'){hear(+v);return}
-  else if(a==='savebio'){u.bio=$('#bio').value.trim().slice(0,200);saveU();S.toast='Сохранено'}
+  else if(a==='savebio'){u.full=($('#full').value||'').trim().slice(0,41);u.bio=$('#bio').value.trim().slice(0,200);saveU();S.toast='Сохранено'}
   else if(a==='ales'){S.les={al:1,i:+v,step:'learn'};S.scr='lesson'}
   else if(a==='atest'){const ids=chunk(u.lang,S.les.i);S.les.step='quiz';startQ(shuf(ids).slice(0,6),'alpha')}
   else if(a==='sayg'){say(AL[u.lang][+v][0],u.lang);return}
@@ -472,6 +482,12 @@ document.addEventListener('click',async e=>{
   else if(a==='mkcls'){const n=$('#cn').value.trim();if(!n||!S.db)return;const code=String(10000+Math.floor(Math.random()*90000));try{await S.db.doc('classes/'+code).set({name:n,teacher:u.nick,tid:S.id});u.classes.push(code);saveU();S.rk.cur=code;S.rk.msg='Класс создан. Код для учеников: '+code}catch(x){S.rk.msg='Не удалось создать класс'}return loadRank()}
   else if(a==='joincls'){const c=$('#cc').value.trim();if(!c||!S.db)return;try{const s=await S.db.doc('classes/'+c).get();if(!s.exists){S.rk.msg='Класс с таким кодом не найден';return render()}if(!u.classes.includes(c)){u.classes.push(c);saveU()}S.rk.cur=c;S.rk.msg='Вы вступили в класс'}catch(x){S.rk.msg='Не удалось вступить'}return loadRank()}
   else if(a==='addfr'){const n=$('#fn').value.trim();if(!n||!S.db)return;try{const qs=await S.db.collection('profiles').where('nickl','==',n.toLowerCase()).limit(1).get();if(qs.empty)S.rk.msg='Игрок не найден';else{const id=qs.docs[0].id;if(id===S.id)S.rk.msg='Это вы';else if(u.friends.includes(id))S.rk.msg='Уже в друзьях';else{u.friends.push(id);saveU();S.rk.msg='Друг добавлен'}}}catch(x){S.rk.msg='Не удалось добавить'}return loadRank()}
+  else if(a==='chnick'){const n=($('#nn')||{}).value.trim(),left=(u.nickAt||0)+6048e5-Date.now();
+    if(n===u.nick){}
+    else if(!/^[A-Za-z0-9._-]{3,16}$/.test(n))S.toast=B2('Никнейм: 3–16 символов, латиница, цифры, точка, дефис или подчёркивание|Nikneym: 3–16 belgi, lotin harflari, raqamlar, nuqta, defis yoki pastki çiziq');
+    else if(left>0)S.toast=B2('Ник можно менять раз в неделю. Осталось дней: |Nikni haftada bir marta özgartirsa bölad. Qolgan kunlar: ')+Math.ceil(left/864e5);
+    else{try{let busy=false;if(S.db){const qs=await S.db.collection('profiles').where('nickl','==',n.toLowerCase()).limit(1).get();busy=!qs.empty&&qs.docs[0].id!==S.id}
+      if(busy)S.toast=B2('Этот ник уже занят|Bu nik band');else{u.nick=n;u.nickAt=Date.now();saveU();S.toast=B2('Ник изменён|Nik özgartirildi')}}catch(x){S.toast=B2('Не удалось сменить ник|Nikni özgartirib bölmadi')}}}
   else if(a==='memo'){S.mg=newMemo();S.scr='memo'}
   else if(a==='mflip'){const g=S.mg,k=+v;if(g.lock||g.done||g.open.includes(k)||g.found.includes(k))return;g.open.push(k);if(g.open.length===2){g.moves++;const[x,y]=g.open;if(g.cards[x].id===g.cards[y].id){g.found.push(x,y);g.open=[];snd('ok');if(g.found.length===g.cards.length){g.done=true;u.xp+=15;saveU();snd('win')}}else{g.lock=true;snd('bad');setTimeout(()=>{g.open=[];g.lock=false;render()},900)}}}
   else if(a==='ui'){ls.s('poly-ui',v);if(u){u.ui=v;if(S.q||S.scr==='lesson'){S.q=null;S.les=null;S.scr='home'}if(u.lang===v){u.lang='';S.scr='pick'}saveU()}else{S.f.n=($('#nick')||{}).value||''}}
