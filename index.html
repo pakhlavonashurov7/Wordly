@@ -108,6 +108,7 @@ nav[hidden]{display:none}
 .chdot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(31,157,107,.75)}
 #bl{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:58px;z-index:5;width:40px;height:40px;padding:0;display:grid;place-items:center}#bl[hidden]{display:none}
 #bl i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#d64550;color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center;padding:0 4px}#bl i[hidden]{display:none}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;z-index:6;box-shadow:0 6px 24px #0004;font-weight:700}
 </style>
 <script>window.FBP=new Promise(r=>{window.FBres=r});</script>
 <script type="module">
@@ -193,19 +194,21 @@ function makeCert(L){
   {const nm=S.u.full||S.u.nick;x.font='800 '+(nm.length>18?48:72)+'px '+F;x.fillText(nm,600,380)}
   x.font='500 30px '+F;x.fillText('прошёл(а) базовый курс: '+LG[L].n,600,460);x.fillText('Алфавит и '+TH.length+' тематических урока',600,510);x.fillText(new Date().toLocaleDateString('ru-RU'),600,600);
   x.font='800 40px '+F;x.fillStyle='#3a46d6';x.fillText('Wordly',600,690);
-  x.font='500 20px '+F;x.fillStyle='#5d6486';x.fillText('Created by Pahlavon Ashurov, Tashkent University of Humanities',600,730);
+  x.font='500 20px '+F;x.fillStyle='#5d6486';x.fillText('Created by Pahlavon Ashurov',600,730);
   return c.toDataURL('image/png');
 }
 function certsHTML(){const u=S.u,r=u.langs.filter(L=>((u.al&&u.al[L])||[]).length>=Math.ceil(AL[L].length/7)&&(u.done[L]||[]).length>=TH.length);
   return(r.length?r.map(L=>`<button class='btn alt' data-a='cert' data-v='${L}'>Сертификат: ${LG[L].n}</button>`).join(''):`<p class='mut'>Пройдите весь алфавит и все уроки языка, чтобы получить сертификат.</p>`)+(S.cert?`<div class='card c'><img src='${S.cert}' alt='Сертификат' style='width:100%;border-radius:12px'><a class='btn' download='wordly-certificate.png' href='${S.cert}' style='text-decoration:none'>Скачать</a><p class='mut'>Если скачивание не сработало, нажмите на картинку и удерживайте, чтобы сохранить.</p></div>`:'')}
 function hear(i){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){S.toast='Проверка произношения не поддерживается в этом браузере';return render()}
-  const L=S.u.lang,r=new SR(),norm1=s=>s.toLowerCase().replace(/[ʻʼ’‘'`]/g,'').replace(/[^\p{L}]/gu,'');
-  r.lang=LG[L].v;r.maxAlternatives=3;
-  r.onresult=e=>{const want=norm1(L==='uz'?oldUz(WD[i][LG[L].i]):WD[i][LG[L].i]),ok=[...e.results[0]].some(a=>norm1(a.transcript)===want);snd(ok?'ok':'bad');S.toast=ok?'Отлично! Произношение верное':'Услышано: «'+e.results[0][0].transcript+'». Попробуйте ещё раз';render()};
-  r.onerror=()=>{S.toast='Не удалось распознать. Проверьте доступ к микрофону';render()};
-  S.toast='Говорите…';render();try{r.start()}catch(x){}
+  if(!SR){S.toast=/CriOS|FxiOS/.test(navigator.userAgent)?'В Chrome на iPhone распознавание речи недоступно. Откройте сайт в Safari':'Проверка произношения не поддерживается в этом браузере';return render()}
+  const L=S.u.lang,r=new SR(),n1=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replace(/ё/g,'е').replace(/[^\p{L}]/gu,'');
+  let got=false;
+  r.lang=LG[L].v;r.maxAlternatives=5;r.interimResults=false;r.continuous=false;
+  r.onresult=e=>{got=true;const want=n1(WD[i][LG[L].i]),alts=[...e.results[0]].map(a=>a.transcript),ok=alts.some(t=>{const g=n1(t);return g===want||g.includes(want)});snd(ok?'ok':'bad');S.toast=ok?'Отлично! Произношение верное':'Услышано: «'+alts[0]+'». Попробуйте ещё раз';render()};
+  r.onerror=e=>{got=true;const c=e&&e.error;S.toast=c==='not-allowed'||c==='service-not-allowed'?'Доступ к микрофону запрещён. Разрешите его для этого сайта в настройках браузера':c==='no-speech'?'Речь не услышана. Нажмите «Сказать» и говорите ближе к микрофону':'Не удалось распознать. Проверьте доступ к микрофону';render()};
+  r.onend=()=>{if(!got){S.toast='Речь не услышана. Нажмите «Сказать» и говорите ближе к микрофону';render()}};
+  S.toast='Говорите…';render();try{r.start()}catch(x){S.toast='Не удалось распознать. Проверьте доступ к микрофону';render()}
 }
 function norm(){const u=S.u;u.seen=u.seen??u.xp;u.classes=u.classes||[];u.friends=u.friends||[];u.role=u.role||'student';u.langs=u.langs||[];u.ui=u.ui||ls.g('poly-ui')||'ru';if(u.lang===u.ui)u.lang=''}
 async function initDb(){try{if(!window.claude)return;const us=await claude.use('user'),d=await claude.use('db');if(!us||!d)return;S.id=await us.id();if(!S.id)return;S.db=d;sync()}catch(e){}}
@@ -569,7 +572,7 @@ function admHTML(){if(S.scr!=='prof'||!S.id)return'';if(!ADMIN_UID)return`<div c
 setInterval(ntLoad,45000);
 function render(){
   {const ak=actKey();if(ak!==S.lak){S.lak=ak;beat();ntLoad()}}
-  applyAL();document.documentElement.lang=UI()==='uz'?'uz':'ru';const ap=$('#app');ap.innerHTML=view()+admHTML()+(S.toast?`<p class="card c" role="status">${esc(S.toast)}</p>`:'');S.toast='';
+  applyAL();document.documentElement.lang=UI()==='uz'?'uz':'ru';const ap=$('#app');ap.innerHTML=view()+admHTML()+(S.toast?`<p class="card c toast" role="status">${esc(S.toast)}</p>`:'');S.toast='';clearTimeout(window._tt);if(ap.querySelector('.toast'))window._tt=setTimeout(()=>{const t=document.querySelector('.toast');if(t)t.remove()},4500);
   const key=S.scr+(S.les?S.les.step:'')+(S.tm?'t':'')+(S.q?S.q.n:'');
   if(key!==S.key){S.key=key;ap.classList.remove('pg');void ap.offsetWidth;ap.classList.add('pg')}
   bellUpd();const nv=$('#nav');nv.hidden=!S.u||S.scr==='auth'||S.scr==='pick';
