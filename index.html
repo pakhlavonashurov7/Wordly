@@ -110,6 +110,7 @@ nav[hidden]{display:none}
 #bl i{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;border-radius:9px;background:#d64550;color:#fff;font:700 11px/18px system-ui;font-style:normal;text-align:center;padding:0 4px}#bl i[hidden]{display:none}
 .toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:488px;margin:0 auto;z-index:6;box-shadow:0 6px 24px #0004;font-weight:700}
 .inst h2{margin:0 0 8px;font-size:1.15rem}.inst details{border-top:1px solid var(--ln)}.inst summary{cursor:pointer;padding:12px 0;font-weight:700}.inst ol{margin:0 0 12px;padding-left:22px;line-height:1.6}.inst video{display:block;width:100%;border-radius:10px;margin-bottom:8px}
+#getApp{display:block;width:calc(100% - 32px);max-width:480px;margin:12px auto}#getApp[hidden]{display:none}#getDlg{width:min(92vw,480px);max-height:85vh;padding:12px;border:0;border-radius:14px;background:var(--bg);color:var(--ink)}#getDlg::backdrop{background:#0009}
 </style>
 <script>window.FBP=new Promise(r=>{window.FBres=r});</script>
 <script type="module">
@@ -129,6 +130,7 @@ window.FBres({A,FS,auth:A.getAuth(app),db:FS.getFirestore(app)});
 </head>
 <body>
 <div id="splash"><div class="fl" aria-hidden="true"><b style="--x:10%;--y:16%;--d:.2s">hello</b><b style="--x:68%;--y:12%;--d:.9s">привет</b><b dir="rtl" style="--x:20%;--y:76%;--d:1.4s">مرحبا</b><b style="--x:72%;--y:70%;--d:.5s">salom</b><b style="--x:44%;--y:8%;--d:1.8s">hola</b><b style="--x:6%;--y:46%;--d:1.1s">你好</b><b style="--x:80%;--y:42%;--d:2s">bonjour</b></div><h1 aria-label="Wordly"><span style="--i:0">W</span><span style="--i:1">o</span><span style="--i:2">r</span><span style="--i:3">d</span><span style="--i:4">l</span><span style="--i:5">y</span></h1><div class="ld"><i></i></div><p class="cr"><span>Created by Pahlavon Ashurov</span><span>Tashkent University of Humanities</span><span>For learners around the world</span></p></div>
+<button id="getApp" class="btn" hidden></button><dialog id="getDlg"></dialog>
 <main id="app"></main>
 <button id="th" class="say" data-a="theme" aria-label="Сменить тему"><svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/></svg></button>
 <button id="bl" class="say" data-a="bell" aria-label="Уведомления" hidden><svg class="sv" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><i hidden></i></button>
@@ -751,7 +753,11 @@ function feedHTML(){const r=S.rk,ev=r.feed||[],P=Object.fromEntries((r.rows||[])
    return`<div class='card'><div style='display:flex;gap:12px;align-items:center'>${av(p,44)}<div><b>${esc(e.uid===me?B2('Вы|Siz'):e.nick)}</b><br><span class='mut'>${ago(e.t)}</span></div></div><p style='font-size:1.1rem;margin:12px 0'>${esc(feText(e))}</p><button class='say' data-a='like' data-v='${e.id}' aria-pressed='${li}' style='display:inline-flex;gap:6px;align-items:center;${li?'border-color:var(--ok);color:var(--ok)':''}'>${ic('heart',18,'',2,li?'currentColor':'')}${e.likes.length}</button>${nm.length?`<p class='mut' style='margin:8px 0 0'>${B2('Понравилось|Yoqdi')}: ${esc(nm.join(', '))}${e.likes.length>nm.length?' '+B2('и др.|va boşqalar'):''}</p>`:''}</div>`}).join('')}
 function admHTML(){if(S.scr!=='prof'||!S.id)return'';if(!ADMIN_UID)return`<div class='card'><b>ID</b><p class='mut' style='word-break:break-all;margin:6px 0 0'>${esc(S.id)}</p></div>`;if(S.id!==ADMIN_UID)return'';return`<div class='card'><b>Новость для всех игроков</b><input id='nw' maxlength='200' placeholder='Что нового в Wordly?'><button class='btn' data-a='sendnews'>Отправить всем</button></div>`}
 setInterval(ntLoad,45000);
+function getBar(){const b=$('#getApp'),d=$('#getDlg');b.hidden=!(['auth','home','prof'].includes(S.scr)&&instHTML());b.textContent='⬇ '+B2('Скачать приложение|Ilovani yuklab oliş');
+b.onclick=()=>{d.innerHTML=instHTML()+`<button class="btn alt" data-x>${B2('Закрыть|Yopiş')}</button>`;d.showModal()};
+d.onclick=e=>{if(e.target.closest('[data-x]'))d.close();else if(e.target.closest('[data-a=inst]')){const p=S.inst;S.inst=null;d.close();if(p)p.prompt()}};}
 function render(){
+  getBar();
   {const ak=actKey();if(ak!==S.lak){S.lak=ak;beat();ntLoad()}}
   applyAL();document.documentElement.lang=UI()==='uz'?'uz':'ru';const ap=$('#app');ap.innerHTML=view()+admHTML()+(S.toast?`<p class="card c toast" role="status">${esc(S.toast)}</p>`:'');S.toast='';clearTimeout(window._tt);if(ap.querySelector('.toast'))window._tt=setTimeout(()=>{const t=document.querySelector('.toast');if(t)t.remove()},4500);
   const key=S.scr+(S.les?S.les.step:'')+(S.tm?'t':'')+(S.q?S.q.n:'');
