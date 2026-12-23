@@ -289,7 +289,9 @@ function mkdb(F){const FS=F.FS,D=F.db;
 async function attach(uid,nick){
   const F=await FBP;S.id=uid;S.db=mkdb(F);
   const s=await S.db.doc('profiles/'+uid).get();
+  const us=F.auth.currentUser,g=us&&us.providerData.some(p=>p.providerId==='google.com');
   if(s.exists)S.u=s.data();
+  else if(g){S.u=await googleProfile(us);norm();await sync();return}
   else if(!S.u)S.u={nick,lang:null,langs:[],xp:0,done:{},ach:[],team:0,role:'student',classes:[],friends:[]};
   norm();
 }
@@ -683,17 +685,62 @@ function chessHTML(){const g=S.ch;if(!g)return`<p class='mut'>${B2('Загруз
  else if(g.st==='declined')m=B2('Соперник отклонил приглашение|Raqib taklifni rad etdi');
  else m=g.turn===me?B2('Ваш ход|Sizning yurişingiz')+(inChk(s)?B2('. Вам шах!|. Sizga şah!'):''):B2('Ход соперника|Raqib yurişi');
  return`<div class='row'><h2 style='margin:0'>${B2('Шахматы|Shaxmat')}: ${esc(o)}</h2><button class='say' data-a='chexit'>${B2('Выйти|Çiqiş')}</button></div><p class='mut' style='margin:4px 0'>${me==='w'?B2('Вы играете белыми|Siz oq donalar bilan öynaysiz'):B2('Вы играете чёрными|Siz qora donalar bilan öynaysiz')}</p><p role='status'><b>${m}</b></p><div class='chbd' translate='no'>${c}</div>`+(play?`<button class='btn alt' data-a='chres'>${B2('Сдаться|Taslim bölış')}</button>`:'')}
+// ===== Проверка уровня и мини IELTS =====
+const LQ=[
+['I ___ a student.',['am','is','are'],'A1'],['She ___ coffee every morning.',['drinks','drink','drinking'],'A1'],['There ___ two books on the table.',['are','is','be'],'A1'],
+['We ___ to London last year.',['went','go','gone'],'A2'],['This bag is ___ than that one.',['cheaper','cheap','cheapest'],'A2'],['___ you ever seen snow?',['Have','Did','Are'],'A2'],
+['If it rains, we ___ at home.',['will stay','stayed','would stay'],'B1'],['I have lived here ___ 2020.',['since','for','from'],'B1'],['The bridge ___ in 1990.',['was built','built','has build'],'B1'],
+['If I ___ more time, I would travel.',['had','have','will have'],'B2'],['He denied ___ the window.',['breaking','to break','break'],'B2'],['By next June, I ___ my studies.',['will have finished','will finish','have finished'],'B2'],
+['Hardly ___ home when the phone rang.',['had I got','I had got','did I got'],'C1'],['Her argument was so ___ that nobody could disagree.',['compelling','compulsory','complacent'],'C1'],['I’d rather you ___ that to anyone.',['didn’t mention','don’t mention','not mention'],'C1']];
+const IE=[
+{n:'Reading',t:'Many cities are planting trees to cope with hotter summers. Trees provide shade and release water vapour, which can make a street several degrees cooler. However, young trees need regular watering for their first few years, and many die because nobody looks after them. Some councils now ask residents to adopt a tree near their home. Early results suggest that adopted trees are much more likely to survive.',
+q:[['Why are cities planting trees?',['To deal with heat','To sell wood','To reduce noise']],['Trees can make a street…',['cooler','wider','quieter']],['When do trees need regular watering?',['In their first few years','Only in winter','For their whole life']],['Many young trees die because of…',['lack of care','disease','traffic']],['Adopted trees are…',['more likely to survive','more expensive','smaller']]]},
+{n:'Listening',audio:1,t:'Hello, and welcome to the City Library. We are open from nine in the morning until seven in the evening, Monday to Saturday. To get a library card, please bring your passport and one photo. The card is free for students. You can borrow up to five books for two weeks. The quiet study room is on the third floor.',
+q:[['The library closes at…',['7 p.m.','9 p.m.','5 p.m.']],['It is closed on…',['Sunday','Monday','Saturday']],['To get a card you need a passport and…',['a photo','a fee','a letter']],['How many books can you borrow?',['Five','Two','Ten']],['The quiet study room is on the…',['third floor','first floor','second floor']]]}];
+const IEW='Some people think students should learn a foreign language from primary school. Do you agree or disagree? Give reasons and an example.';
+const mix=q=>({q:q[0],o:shuf(q[1].slice()),a:q[1][0],lv:q[2]});
+function newLevel(){const L=S.u.lang;
+  const qs=L==='en'?LQ.map(mix):shuf(WD.map((_,i)=>i)).slice(0,15).map(i=>mix([WD[i][LG[base()]?LG[base()].i:0],[WD[i][LG[L].i],...shuf(WD.map((_,j)=>j).filter(j=>j!==i)).slice(0,2).map(j=>WD[j][LG[L].i])]]));
+  return{L,qs,n:0,ok:[]}}
+function levelRes(g){const sc=g.ok.filter(Boolean).length;
+  if(g.L!=='en')return sc+' / '+g.qs.length;
+  let lv='Pre-A1';for(const l of['A1','A2','B1','B2','C1']){if(g.qs.filter((q,i)=>q.lv===l&&g.ok[i]).length>=2)lv=l;else break}return lv}
+const tBack=()=>`<button class="say" data-a="home">${B2('Назад|Orqaga')}</button>`;
+const opts=(o,a,extra,sel)=>o.map(x=>`<button class="opt" data-a="${a}" data-v="${esc(x)}" ${extra} aria-pressed="${sel===x}" ${sel===x?'style="outline:3px solid var(--pri)"':''} translate="no" dir="auto">${esc(x)}</button>`).join('');
+function levelHTML(){const g=S.lt;
+  if(g.res)return tBack()+`<h1>${B2('Ваш результат|Natijangiz')}: ${g.res}</h1><p class="mut">${g.L==='en'?B2('Это примерный уровень по грамматике и лексике.|Bu grammatika va löğat böyiça taxminiy daraja.'):B2('Это проверка словарного запаса по словам из приложения.|Bu ilovadagi sözlar böyiça löğat tekşiruvi.')}</p><button class="btn" data-a="level">${B2('Пройти ещё раз|Yana ötiş')}</button>`;
+  const q=g.qs[g.n];return tBack()+`<p class="mut">${g.n+1} / ${g.qs.length}</p><h2 translate="no" dir="auto">${esc(q.q)}</h2>`+opts(q.o,'ltpick','')}
+function newIelts(){return{p:0,ans:{},qs:IE.map(s=>s.q.map(mix)),text:''}}
+function ieltsHTML(){const g=S.ie;
+  if(g.res)return tBack()+`<h1>${B2('Примерный балл|Taxminiy ball')}: ${g.res.band}</h1><p>Reading + Listening: ${g.res.sc} / 10</p><p>Writing: ${g.res.w} ${B2('слов|söz')}. ${B2('Текст автоматически не оценивается.|Matn avtomatik baholanmaydi.')}</p><p class="mut">${B2('Это тренировка, не официальный результат IELTS.|Bu maşq, rasmiy IELTS natijasi emas.')}</p><button class="btn" data-a="ielts">${B2('Пройти ещё раз|Yana ötiş')}</button>`;
+  if(g.p===2)return tBack()+`<h1>Writing</h1><p translate="no" dir="ltr">${IEW}</p><p class="mut">${B2('Напишите не меньше 80 слов.|Kamida 80 ta söz yozing.')}</p><textarea id="iew" rows="10" style="width:100%" dir="ltr">${esc(g.text)}</textarea><button class="btn" data-a="iedone">${B2('Завершить тест|Testni yakunlaş')}</button>`;
+  const s=IE[g.p];return tBack()+`<h1>${s.n}</h1>`+(s.audio?`<button class="btn" data-a="ieplay">▶ ${B2('Прослушать|Tinglaş')}</button>`:`<p class="card" translate="no" dir="ltr">${s.t}</p>`)+g.qs[g.p].map((q,i)=>`<p translate="no" dir="ltr"><b>${i+1}. ${esc(q.q)}</b></p>`+opts(q.o,'iepick',`data-i="${i}"`,g.ans[g.p+'-'+i])).join('')+`<button class="btn" data-a="ienext">${B2('Дальше|Keyingisi')}</button>`}
+function ieltsDone(){const g=S.ie;g.text=$('#iew').value;let sc=0;g.qs.forEach((qs,p)=>qs.forEach((q,i)=>{if(g.ans[p+'-'+i]===q.a)sc++}));
+  const band=['2.5','3.0','3.5','4.0','4.5','5.0','5.5','6.0','6.5','7.0+','7.0+'][sc];
+  g.res={sc,band,w:(g.text.trim().match(/\S+/g)||[]).length};S.u.ielts={band,sc,t:Date.now()};saveU();snd('win')}
+function testNodes(){const u=S.u,lv=(u.level||{})[u.lang];
+  const n=(a,i,t,d)=>`<button class="node" data-a="${a}"><i>${ic(i,24)}</i><span><b>${t}</b><br><span class="mut">${d}</span></span></button>`;
+  return n('level','circle-check',B2('Проверка уровня|Darajani tekşiriş'),lv?B2('Ваш результат|Natijangiz')+': '+lv:B2('15 вопросов|15 ta savol'))+n('ielts','book',B2('Мини IELTS (английский)|Mini IELTS (inglizça)'),u.ielts?B2('Примерный балл|Taxminiy ball')+': '+u.ielts.band:'Reading, Listening, Writing')}
+async function googleIn(){try{const F=await FBP;await F.A.signInWithPopup(F.auth,new F.A.GoogleAuthProvider())}catch(e){const c=(e&&e.code)||'';if(c.includes('popup-closed')||c.includes('cancelled'))return;
+  S.err=c.includes('operation-not-allowed')?'Вход через Google не включён в Firebase':c.includes('unauthorized-domain')?'Этот домен не разрешён в Firebase':c.includes('popup-blocked')?'Браузер заблокировал окно входа':'Не удалось войти через Google';render()}}
+async function googleProfile(us){let n=(us.email||'').split('@')[0].replace(/[^A-Za-z0-9._-]/g,'').slice(0,12);if(n.length<3)n='user'+us.uid.slice(0,6);
+  const q=await S.db.collection('profiles').where('nickl','==',n.toLowerCase()).limit(1).get();if(!q.empty)n+=Math.floor(1000+Math.random()*9000);
+  const full=(us.displayName||'').slice(0,41),[fn,...ln]=full.split(' ');
+  return{nick:n,fname:fn||'',lname:ln.join(' '),full,nickAt:0,lang:null,langs:[],xp:0,done:{},ach:[],team:0,role:'student',classes:[],friends:[]}}
 function view(){
   const u=S.u;
+  if(S.scr==='level')return levelHTML();
+  if(S.scr==='ielts')return ieltsHTML();
   if(S.scr==='auth')return uiSwitch()+`<h1 class="hi">${ic('globe',30,'var(--pri)')} Wordly</h1><p class="mut">Войдите или создайте аккаунт, чтобы сохранять прогресс.</p>
   <div class="tabs"><button class="btn ${S.mode==='in'?'':'alt'}" data-a="mode" data-v="in">Вход</button><button class="btn ${S.mode==='up'?'':'alt'}" data-a="mode" data-v="up">Регистрация</button></div>
   ${S.mode==='up'?`<div class='tg'><button class='say' data-a='role' data-v='student' aria-pressed='${S.role==='student'}'>Я студент</button><button class='say' data-a='role' data-v='teacher' aria-pressed='${S.role==='teacher'}'>Я учитель</button></div>`:''}${S.mode==='up'?`<label>${B2('Имя|Ism')}<input id="fname" autocomplete="given-name" maxlength="20" value="${esc(S.f.fn||'')}"></label><label>${B2('Фамилия|Familiya')}<input id="lname" autocomplete="family-name" maxlength="20" value="${esc(S.f.ln||'')}"></label><p class="mut" style="margin:6px 0 0">${B2('Имя и фамилия будут в сертификате.|Ism va familiya sertifikatda bölad.')}</p>`:''}<label>Никнейм<input id="nick" autocomplete="username" maxlength="16" value="${esc(S.f.n||'')}"></label>${S.mode==='up'?`<button class="say" data-a="rnd" type="button" style="margin-top:8px">${B2('Случайный ник|Tasodifiy nik')}</button>`:''}<label>Пароль<input id="pw" type="password" autocomplete="${S.mode==='up'?'new-password':'current-password'}"></label>
   <div class="err" role="alert">${S.err}</div><button class="btn" data-a="auth">${S.mode==='up'?'Создать аккаунт':'Войти'}</button>
+  <button class="btn alt" data-a="google">${B2('Войти через Google|Google orqali kiriş')}</button>
   <p class="mut c" style="margin-top:14px">Аккаунт сохраняется в облаке: входите с любого устройства.</p>${instHTML()}`;
   if(S.scr==='pick')return`<h1>Привет, ${esc(u.nick)}!</h1><p class="mut">Какой язык хотите изучать?</p>`+uiSwitch()+Object.keys(LG).filter(l=>l!==UI()).map(l=>`<button class="node" data-a="lang" data-v="${l}"><i class="fg">${FLAG[l]||l.toUpperCase()}</i><b dir="${dir(l)}">${LG[l].n}</b></button>`).join('');
   if(S.scr==='home'){
     const d=u.done[u.lang]||[];
-    return`<div class="row"><h1>${LG[u.lang].n}</h1><button class="say" data-a="chlang">Сменить язык</button></div><p class="mut">Очки: ${u.xp}. Пройдено уроков: ${d.length} из ${TH.length}.</p>${goalCard()}<button class="node" data-a="memo"><i>${ic('layers',24)}</i><span><b>Мини-игра: Пары</b><br><span class="mut">Найдите слово и перевод</span></span></button><button class="node" data-a="tf"><i>${ic('circle-check',24)}</i><span><b>Мини-игра: Верно?</b><br><span class="mut">Правильный ли перевод</span></span></button><button class="node" data-a="gram"><i>${ic('book',24)}</i><span><b>Мини-уроки</b><br><span class="mut">Грамматика с упражнениями</span></span></button><h2 class="hi" style="margin-top:14px">${ic('languages',24,'var(--pri)')} Алфавит</h2>`+alphaNodes()+`<h2 class="hi" style="margin-top:18px">${ic('pencil',22,'var(--pri)')} Слова</h2>`+
+    return`<div class="row"><h1>${LG[u.lang].n}</h1><button class="say" data-a="chlang">Сменить язык</button></div><p class="mut">Очки: ${u.xp}. Пройдено уроков: ${d.length} из ${TH.length}.</p>${goalCard()}${testNodes()}<button class="node" data-a="memo"><i>${ic('layers',24)}</i><span><b>Мини-игра: Пары</b><br><span class="mut">Найдите слово и перевод</span></span></button><button class="node" data-a="tf"><i>${ic('circle-check',24)}</i><span><b>Мини-игра: Верно?</b><br><span class="mut">Правильный ли перевод</span></span></button><button class="node" data-a="gram"><i>${ic('book',24)}</i><span><b>Мини-уроки</b><br><span class="mut">Грамматика с упражнениями</span></span></button><h2 class="hi" style="margin-top:14px">${ic('languages',24,'var(--pri)')} Алфавит</h2>`+alphaNodes()+`<h2 class="hi" style="margin-top:18px">${ic('pencil',22,'var(--pri)')} Слова</h2>`+
     TH.map((t,i)=>{const dn=d.includes(i),lk=i>0&&!d.includes(i-1);return`<button class="node ${dn?'done':''} ${lk?'lock':''}" ${lk?'disabled':''} data-a="les" data-v="${i}"><i>${dn?ic('check',24,'',3):i+1}</i><span><b>Урок ${i+1}: ${t[0]}</b><br><span class="mut">4 слова и тест</span></span></button>`}).join('');
   }
   if(S.scr==='lesson'&&S.les.al){
@@ -869,6 +916,14 @@ document.addEventListener('click',async e=>{
   else if(a==='gpick'){const g=S.gr,q=GM[u.lang][g.i].q[g.n];if(g.pick!==null)return;g.pick=+v;if(g.pick===q.a){g.score++;snd('ok')}else snd('bad')}
   else if(a==='gnext'){const g=S.gr,x=GM[u.lang][g.i];if(g.n<0)g.n=0;else{g.n++;g.pick=null;if(g.n>=x.q.length){u.gd=u.gd||{};const d=u.gd[u.lang]||(u.gd[u.lang]=[]);g.fst=!d.includes(g.i);if(g.fst){d.push(g.i);u.xp+=g.score*10+10}else S.toast='Повторение: очки не начисляются';saveU();snd('win')}}}
   else if(a==='auth'){return auth()}
+  else if(a==='google'){return googleIn()}
+  else if(a==='level'){S.lt=newLevel();S.scr='level'}
+  else if(a==='ltpick'){const g=S.lt,q=g.qs[g.n];g.ok[g.n]=v===q.a;g.n++;if(g.n>=g.qs.length){g.res=levelRes(g);u.level=u.level||{};u.level[g.L]=g.res;saveU();snd('win')}}
+  else if(a==='ielts'){S.ie=newIelts();S.scr='ielts'}
+  else if(a==='iepick'){S.ie.ans[S.ie.p+'-'+t.dataset.i]=v}
+  else if(a==='ieplay'){say(IE[S.ie.p].t,'en');return}
+  else if(a==='ienext'){const g=S.ie;if(g.qs[g.p].some((q,i)=>!g.ans[g.p+'-'+i]))S.toast=B2('Ответьте на все вопросы|Hamma savollarga javob bering');else{g.p++;try{speechSynthesis.cancel()}catch(x){}scrollTo(0,0)}}
+  else if(a==='iedone'){ieltsDone()}
   else if(a==='lang'){u.lang=v;if(!u.langs.includes(v))u.langs.push(v);saveU();S.scr='home'}
   else if(a==='chlang'){S.scr='pick'}
   else if(a==='les'){startLesson(+v)}
