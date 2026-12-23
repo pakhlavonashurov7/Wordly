@@ -112,6 +112,26 @@ nav[hidden]{display:none}
 .inst h2{margin:0 0 8px;font-size:1.15rem}.inst details{border-top:1px solid var(--ln)}.inst summary{cursor:pointer;padding:12px 0;font-weight:700}.inst ol{margin:0 0 12px;padding-left:22px;line-height:1.6}.inst video{display:block;width:100%;border-radius:10px;margin-bottom:8px}
 #getApp{display:block;width:calc(100% - 32px);max-width:480px;margin:12px auto}#getApp[hidden]{display:none}#getDlg{width:min(92vw,480px);max-height:85vh;padding:12px;border:0;border-radius:14px;background:var(--bg);color:var(--ink)}#getDlg::backdrop{background:#0009}
 .tg.ui{flex-wrap:wrap}.tg.ui button{flex:1 1 30%}
+/* Цвета: синий и жёлтый из иконки + коралл, бирюза, фиолет */
+:root{--c1:#3a46d6;--c2:#c94430;--c3:#0b7a70;--c4:#7445d1}
+body{background-image:radial-gradient(circle at 0 0,color-mix(in srgb,var(--c4) 16%,transparent),transparent 45%),radial-gradient(circle at 100% 30%,color-mix(in srgb,var(--acc) 18%,transparent),transparent 45%),radial-gradient(circle at 0 100%,color-mix(in srgb,var(--c3) 16%,transparent),transparent 45%);background-attachment:fixed}
+main h1::after,main h2::after{content:"";display:block;width:44px;height:5px;border-radius:5px;background:var(--acc);margin-top:4px}
+main .c h1::after,main .c h2::after,main h1.c::after,main h2.c::after{margin-inline:auto}
+.btn:not(.alt){border-bottom-color:var(--acc)}
+.node,.card.lang,.st .card{--k:var(--c1);border-color:color-mix(in srgb,var(--k) 45%,var(--ln));background:color-mix(in srgb,var(--k) 9%,var(--sf))}
+:is(.node,.card.lang,.st .card):nth-of-type(4n+2){--k:var(--c2)}
+:is(.node,.card.lang,.st .card):nth-of-type(4n+3){--k:var(--c3)}
+:is(.node,.card.lang,.st .card):nth-of-type(4n){--k:var(--c4)}
+.node i:not(.fg){background:var(--k);color:#fff}
+.node.done i:not(.fg){background:var(--ok);color:var(--on)}
+.node.lock i:not(.fg){background:var(--mut);color:var(--on)}
+.bar i{background:linear-gradient(90deg,var(--ok),var(--acc))}
+nav{border-top-color:var(--acc)}
+nav button:nth-child(4n+1) .ic{color:var(--pri)}
+nav button:nth-child(4n+2) .ic{color:#e0604a}
+nav button:nth-child(4n+3) .ic{color:#139c8f}
+nav button:nth-child(4n) .ic{color:#9266e8}
+nav button[aria-current=page]{background:color-mix(in srgb,var(--acc) 30%,var(--sf))}
 </style>
 <script>window.FBP=new Promise(r=>{window.FBres=r});</script>
 <script type="module">
