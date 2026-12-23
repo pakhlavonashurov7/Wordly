@@ -745,6 +745,14 @@ let NT=[];
 const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));if(m<60)return B2(`${m} мин назад|${m} daqiqa oldin`);if(m<1440){const h=Math.round(m/60);return B2(`${h} ч назад|${h} soat oldin`)}const d=Math.round(m/1440);return B2(`${d} дн. назад|${d} kun oldin`)};
 const ntUn=()=>NT.filter(n=>!n.read).length;
 function bellUpd(){const b=document.getElementById('bl');if(!b)return;b.hidden=!S.u||S.scr==='auth'||S.scr==='pick';const i=b.querySelector('i'),n=ntUn();i.textContent=n>9?'9+':n;i.hidden=!n}
+const PUSH_URL='https://push-wordly.pakhlavonashurov.workers.dev/'; // сюда адрес вашего Cloudflare Worker
+const VAPID='BCqubQJYIwqDMMRflIUy3pTKa9HYSB5zkx0hgxvAewa-XFSWAW9Em085a-988AecAvhqqzIGWcGy8mnNVZ5nqDE';
+async function pushSave(){const F=await FBP,M=await import('https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js');
+  if(!await M.isSupported())throw 0;const reg=await navigator.serviceWorker.ready;
+  const token=await M.getToken(M.getMessaging(),{vapidKey:VAPID,serviceWorkerRegistration:reg});
+  await F.FS.setDoc(F.FS.doc(F.db,'push/'+S.id),{token,t:Date.now()})}
+async function pushSend(id){const F=await FBP,idToken=await F.auth.currentUser.getIdToken();let page='';
+  do{const r=await fetch(PUSH_URL,{method:'POST',body:JSON.stringify({idToken,id,page})});if(!r.ok)throw 0;page=(await r.json()).next}while(page)}
 async function ntSend(to,type,text,idv){const F=await FBP;await F.FS.setDoc(F.FS.doc(F.db,'notifs/'+(idv||Math.random().toString(36).slice(2,12))),{to,from:S.id,fn:S.u.nick,type,text:text||'',t:Date.now(),read:false})}
 async function sendFr(id){try{await ntSend(id,'freq','','fr_'+S.id+'_'+id);return 1}catch(e){return 0}}
 const ntBody=n=>n.type==='news'?n.text:n.type==='freq'?B2('хочет добавить вас в друзья|sizni dostlarga qöşmoqçi'):n.type==='facc'?B2('принял(а) вашу заявку в друзья|dostlik taklifingizni qabul qildi'):n.type==='like'?B2('оценил(а) ваше событие в ленте|lentadagi voqeangizga yoqtirdi'):n.type==='chess'?B2('приглашает вас в шахматы|sizni shaxmatga taklif qilmoqda'):n.text||'';
@@ -763,7 +771,7 @@ function ntRead(){S.ntFresh={};NT.forEach(n=>{if(!n.read)S.ntFresh[n.id]=1});
   const mx=Math.max(0,...NT.filter(n=>n.type==='news').map(n=>n.t));if(mx)ls.s('wl-news',String(mx));
   const un=NT.filter(n=>!n.read&&n.type!=='news');NT.forEach(n=>n.read=true);bellUpd();
   if(un.length)FBP.then(F=>un.forEach(n=>F.FS.setDoc(F.FS.doc(F.db,'notifs/'+n.id),{read:true},{merge:true}).catch(()=>{})))}
-function ntHTML(){return`<div class='row'><button class='say' data-a='go' data-v='home'>${B2('Назад|Orqaga')}</button></div><h1 class='hi'>${ic('bell',28,'#f5a623')} ${B2('Уведомления|Xabarlar')}</h1>`+
+function ntHTML(){return`<div class='row'><button class='say' data-a='go' data-v='home'>${B2('Назад|Orqaga')}</button></div><h1 class='hi'>${ic('bell',28,'#f5a623')} ${B2('Уведомления|Xabarlar')}</h1><button class='btn' data-a='pushon'>${B2('Включить уведомления на телефоне|Telefonda xabarnomalarni yoqiş')}</button>`+
   (NT.length?NT.map(n=>{const f=(S.ntFresh||{})[n.id],btn=n.type==='freq'?`<div style='display:flex;gap:8px;margin-top:10px'><button class='say' data-a='frok' data-v='${n.id}'>${B2('Принять|Qabul qiliş')}</button><button class='say' data-a='frno' data-v='${n.id}'>${B2('Отклонить|Rad etiş')}</button></div>`:'';
    return`<div class='card' style='${f?'border-color:var(--pri)':''}'><b>${esc(n.type==='news'?'Wordly':n.fn||'')}</b> ${n.type==='news'?'':esc(ntBody(n))}${n.type==='news'?`<br>${esc(n.text||'')}`:''}<br><span class='mut'>${ago(n.t)}</span>${btn}</div>`}).join(''):`<p class='mut'>${B2('Пока нет уведомлений|Hozircha xabarlar yöq')}</p>`)}
 async function feedPost(type,val){if(!S.db||!S.u)return;try{const F=await FBP,tm=Date.now();await F.FS.setDoc(F.FS.doc(F.db,'feed/'+S.id+'_'+tm),{uid:S.id,nick:S.u.nick,type,val:val==null?'':val,t:tm,likes:[]})}catch(e){}}
@@ -823,7 +831,8 @@ document.addEventListener('click',async e=>{
   else if(a==='frok'){const n=NT.find(x=>x.id===v);if(n){try{const F=await FBP;if(!u.friends.includes(n.from)){u.friends.push(n.from);saveU()}await ntSend(n.from,'facc');await F.FS.deleteDoc(F.FS.doc(F.db,'notifs/'+v));NT=NT.filter(x=>x.id!==v);S.toast=B2('Друг добавлен|Dost qöşildi')}catch(x){S.toast=B2('Не удалось принять|Qabul qilib bölmadi')}}}
   else if(a==='frno'){try{const F=await FBP;await F.FS.deleteDoc(F.FS.doc(F.db,'notifs/'+v));NT=NT.filter(x=>x.id!==v);bellUpd()}catch(x){}}
   else if(a==='like'){const e=(S.rk.feed||[]).find(x=>x.id===v);if(e){const has=e.likes.includes(S.id);e.likes=has?e.likes.filter(x=>x!==S.id):[...e.likes,S.id];try{const F=await FBP;await F.FS.updateDoc(F.FS.doc(F.db,'feed/'+v),{likes:has?F.FS.arrayRemove(S.id):F.FS.arrayUnion(S.id)});if(!has&&e.uid!==S.id)ntSend(e.uid,'like','','lk_'+v+'_'+S.id).catch(()=>{})}catch(x){}}}
-  else if(a==='sendnews'){const x=(($('#nw')||{}).value||'').trim();if(x){try{const F=await FBP,tm=Date.now();await F.FS.setDoc(F.FS.doc(F.db,'news/'+tm),{text:x.slice(0,200),t:tm,from:S.id});S.toast=B2('Отправлено всем игрокам|Hamma öyinçilarga yuborildi')}catch(e){S.toast='Не удалось отправить'}}}
+  else if(a==='pushon'){try{if(await Notification.requestPermission()!=='granted')throw 0;await pushSave();S.toast=B2('Уведомления включены|Xabarnomalar yoqildi')}catch(e){S.toast=B2('Не получилось. На iPhone добавьте сайт на экран «Домой»|Bölmadi. iPhone’da saytni bosh ekranga qöşing')}}
+  else if(a==='sendnews'){const x=(($('#nw')||{}).value||'').trim();if(x){try{const F=await FBP,tm=Date.now();await F.FS.setDoc(F.FS.doc(F.db,'news/'+tm),{text:x.slice(0,200),t:tm,from:S.id});S.toast=B2('Отправлено всем игрокам|Hamma öyinçilarga yuborildi');if(PUSH_URL)await pushSend(String(tm)).catch(()=>{S.toast='Новость сохранена, но push не отправлен'})}catch(e){S.toast='Не удалось отправить'}}}
   else if(a==='unfr'){u.friends=u.friends.filter(x=>x!==v);saveU();S.toast=B2('Убран из друзей|Dostlardan öçirildi')}
   else if(a==='chnew'){const p=(S.rk.rows||[]).find(x=>x.id===v)||(S.pv&&S.pv.id===v?S.pv:null);if(!p||!S.db)return;try{const F=await FBP,id=Math.random().toString(36).slice(2,8);await F.FS.setDoc(F.FS.doc(F.db,'chess/'+id),{wid:S.id,bid:v,wn:u.nick,bn:p.nick||'',bd:'rnbqkbnrpppppppp'+'.'.repeat(32)+'PPPPPPPPRNBQKBNR',cr:'KQkq',ep:-1,turn:'w',st:'invite',res:'',last:null,t:Date.now()});ntSend(v,'chess','','ch_'+id).catch(()=>{});return chOpen(id)}catch(x){S.toast=B2('Не удалось создать партию|Partiyani yaratib bölmadi')+' ('+((x&&x.code)||'error')+')'}}
   else if(a==='chopen')return chOpen(v);
