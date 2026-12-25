@@ -1045,6 +1045,8 @@ if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWor
 </style>
 <script>
 (()=>{const n=new Date(),m=n.getMonth(),d=n.getDate();if(!(m===11||(m===0&&d<=15)))return;
+document.querySelectorAll('link[rel=manifest],link[rel~=icon],link[rel=apple-touch-icon]').forEach(l=>{l.href=l.rel==='manifest'?'manifest-ny.json':l.href.startsWith('data:')||!l.href.includes('512')?'icon-ny-192.png':'icon-ny-512.png'});
+if(!document.querySelector('link[rel=apple-touch-icon]')){const l=document.createElement('link');l.rel='apple-touch-icon';l.href='icon-ny-192.png';document.head.appendChild(l)}
 const e=document.createElement('div');e.id='ny';e.setAttribute('aria-hidden','true');
 const r=(a,b)=>a+Math.random()*(b-a),c=['#ff4d5e','#ffc93c','#3ddc84','#4fb3ff','#d884ff'];
 let h='<div class="g">'+Array.from({length:16},(_,i)=>`<i style="--c:${c[i%5]};animation-delay:${i%4*.4}s"></i>`).join('')+'</div><span class="t">🎄</span>';
