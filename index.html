@@ -1032,5 +1032,24 @@ document.addEventListener('click',async e=>{
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.inst=e;if(S.scr==='prof'||S.scr==='auth')render()});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
+<style>
+#ny{position:fixed;inset:0;pointer-events:none;z-index:14;overflow:hidden}
+#ny .f{position:absolute;top:-24px;color:#fff;text-shadow:0 0 4px #7fb8ff;animation:nyfall linear infinite}
+@keyframes nyfall{to{transform:translate(var(--dx),calc(100vh + 48px)) rotate(360deg)}}
+#ny .g{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;justify-content:space-around;border-top:2px solid #2f7d4a}
+#ny .g i{width:7px;height:11px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:nyblink 1.6s ease-in-out infinite alternate}
+@keyframes nyblink{to{opacity:.3;box-shadow:none}}
+#ny .t{position:absolute;right:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);font-size:42px;transform-origin:50% 100%;animation:nysway 2.4s ease-in-out infinite alternate}
+@keyframes nysway{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+@media(prefers-reduced-motion:reduce){#ny .f{display:none}#ny *{animation:none!important}}
+</style>
+<script>
+(()=>{const n=new Date(),m=n.getMonth(),d=n.getDate();if(!(m===11||(m===0&&d<=15)))return;
+const e=document.createElement('div');e.id='ny';e.setAttribute('aria-hidden','true');
+const r=(a,b)=>a+Math.random()*(b-a),c=['#ff4d5e','#ffc93c','#3ddc84','#4fb3ff','#d884ff'];
+let h='<div class="g">'+Array.from({length:16},(_,i)=>`<i style="--c:${c[i%5]};animation-delay:${i%4*.4}s"></i>`).join('')+'</div><span class="t">🎄</span>';
+for(let i=0;i<40;i++){const t=r(7,15);h+=`<span class="f" style="left:${r(0,100)}%;font-size:${r(8,18)}px;opacity:${r(.4,.95)};--dx:${r(-50,50)}px;animation-duration:${t}s;animation-delay:${-r(0,t)}s">${i%3?'•':'❄'}</span>`}
+e.innerHTML=h;document.body.appendChild(e)})();
+</script>
 </body>
 </html>
