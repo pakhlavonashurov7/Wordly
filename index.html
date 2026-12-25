@@ -132,12 +132,18 @@ nav button:nth-child(4n+2) .ic{color:#e0604a}
 nav button:nth-child(4n+3) .ic{color:#139c8f}
 nav button:nth-child(4n) .ic{color:#9266e8}
 nav button[aria-current=page]{background:color-mix(in srgb,var(--acc) 30%,var(--sf))}
-details.ch{margin-top:12px}details.ch>summary{display:flex;justify-content:space-between;gap:10px;padding:14px;border:2px solid var(--ln);border-radius:16px;background:var(--sf);cursor:pointer}
+details.ch{margin-top:12px}details.ch>summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:14px;border:2px solid var(--ln);border-radius:16px;background:var(--sf);cursor:pointer}
 dialog#onb{width:min(92vw,440px);max-height:90vh;overflow:auto;border:0;border-radius:20px;padding:18px;background:var(--sf);color:var(--ink)}
 dialog#win{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:24px;background:var(--sf);color:var(--ink);text-align:center;overflow:hidden}
 dialog#win[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}dialog#win .btn{max-width:360px;z-index:1}
 .conf i{position:absolute;top:-20px;width:9px;height:15px;animation:fall 3s linear infinite;pointer-events:none}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.conf{display:none}}
+details.ch>summary small{flex-basis:100%}
+.tg.rk{flex-wrap:wrap;overflow:visible;justify-content:flex-start}
+#demo{position:fixed;left:12px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:15;background:#ffc93c;color:#241a00;border:0;border-radius:999px;padding:8px 14px;font-weight:800;cursor:pointer}
+dialog#fb{width:min(92vw,440px);border:0;border-radius:20px;padding:18px;background:var(--sf);color:var(--ink)}
+#fb textarea{width:100%;box-sizing:border-box;min-height:110px;font:inherit;padding:10px;border-radius:12px;border:2px solid var(--ln);background:transparent;color:inherit}
+#getApp{margin-top:60px}
 </style>
 <script>window.FBP=new Promise(r=>{window.FBres=r});</script>
 <script type="module">
@@ -774,7 +780,7 @@ function view(){
   if(S.scr==='home'){
     const d=u.done[u.lang]||[],nx=TH.findIndex((t,i)=>!d.includes(i)),cur=Math.floor((nx<0?0:nx)/4);
     const node=(t,i)=>{const dn=d.includes(i),lk=i>0&&!d.includes(i-1)&&!dn;return`<button class="node ${dn?'done':''} ${lk?'lock':''}" ${lk?'disabled':''} data-a="les" data-v="${i}"><i>${dn?ic('check',24,'',3):i+1}</i><span><b>Урок ${i+1}: ${t[0]}</b><br><span class="mut">4 слова и тест</span></span></button>`};
-    let ch='';for(let c=0;c*4<TH.length;c++){const part=TH.slice(c*4,c*4+4),n=part.filter((t,k)=>d.includes(c*4+k)).length;ch+=`<details class="ch" ${c===cur?'open':''}><summary><b>${B2('Глава|Bob')} ${c+1}</b><span class="mut">${n}/${part.length}</span></summary>${part.map((t,k)=>node(t,c*4+k)).join('')}</details>`}
+    let ch='';for(let c=0;c*4<TH.length;c++){const part=TH.slice(c*4,c*4+4),n=part.filter((t,k)=>d.includes(c*4+k)).length;ch+=`<details class="ch" ${c===cur?'open':''}><summary><b>${B2('Глава|Bob')} ${c+1}</b><span class="mut">${n}/${part.length}</span><small class="mut">${part.map(t=>T(t[0])).join(' · ')}</small></summary>${part.map((t,k)=>node(t,c*4+k)).join('')}</details>`}
     return`<div class="row"><h1>${LG[u.lang].n}</h1><button class="say" data-a="chlang">Сменить язык</button></div>${goalCard()}${nx>=0?`<button class="btn" data-a="les" data-v="${nx}">${B2('Продолжить: урок|Davom etiş: dars')} ${nx+1}</button>`:''}${ch}<details class="ch"><summary><b>${B2('Игры, тесты и алфавит|Öyinlar, testlar va alifbo')}</b></summary>${testNodes()}<button class="node" data-a="memo"><i>${ic('layers',24)}</i><span><b>Мини-игра: Пары</b><br><span class="mut">Найдите слово и перевод</span></span></button><button class="node" data-a="tf"><i>${ic('circle-check',24)}</i><span><b>Мини-игра: Верно?</b><br><span class="mut">Правильный ли перевод</span></span></button><button class="node" data-a="gram"><i>${ic('book',24)}</i><span><b>Мини-уроки</b><br><span class="mut">Грамматика с упражнениями</span></span></button><h2 class="hi" style="margin-top:14px">${ic('languages',24,'var(--pri)')} Алфавит</h2>`+alphaNodes()+``+
     `</details>`;
   }
@@ -813,7 +819,7 @@ function view(){
   if(S.scr==='chess')return chessHTML();
   if(S.scr==='rank'){
     const r=S.rk,tab=(k,n)=>`<button class='say' data-a='rk' data-v='${k}' aria-pressed='${r.tab===k}'>${n}</button>`;
-    let h=`<h1 class='hi'>${ic('trophy',28,'#f5a623')} Рейтинг</h1><div class='tg'>${tab('all','Общий')}${tab('cls','Класс')}${tab('fr','Друзья')}${tab('chs',B2('Шахматы|Şaxmat'))}${tab('feed','Лента')}</div>`;
+    let h=`<h1 class='hi'>${ic('trophy',28,'#f5a623')} Рейтинг</h1><div class='tg rk'>${tab('all','Общий')}${tab('cls','Класс')}${tab('fr','Друзья')}${tab('chs',B2('Шахматы|Şaxmat'))}${tab('feed','Лента')}</div>`;
     if(!S.db)return h+`<p class='card'>Рейтинг пока недоступен. Проверьте интернет и войдите снова.</p>`;
     if(r.tab==='cls'){
       h+=u.role==='teacher'?`<input id='cn' placeholder='Название класса' maxlength='30'><button class='btn' data-a='mkcls'>Создать класс</button>`:`<input id='cc' placeholder='Код класса от учителя' maxlength='8'><button class='btn' data-a='joincls'>Вступить в класс</button>`;
@@ -892,6 +898,13 @@ function chCount(id,g,live){const u=S.u;if(!u||!g||g.st!=='done'||(u.chs||[]).in
   const me=g.wid===S.id?'w':'b',r=g.res==='draw'?'d':g.res===me?'w':'l';
   u.chs=[...(u.chs||[]),id];u['ch'+r]=(u['ch'+r]||0)+1;u.chr=Math.max(100,(u.chr||1000)+(r==='w'?20:r==='l'?-15:5));
   if(live&&r==='w')win(B2('Победа!|Ğalaba!'),B2('Шахматный рейтинг: |Şaxmat reytingi: ')+u.chr,'a4');saveU()}
+function demoDlg(){const d=document.createElement('dialog');d.id='fb';
+  d.innerHTML=`<h2>${B2('Демо-версия|Demo versiya')}</h2><p>${B2('Сайт находится в разработке, возможны ошибки. Если заметили неполадку, оставьте отзыв.|Sayt işlab çiqilmoqda, xatolar böliş mumkin. Nosozlik körsangiz, fikr qoldiring.')}</p>${S.u&&S.id?`<textarea maxlength="500" aria-label="${B2('Отзыв|Fikr')}" placeholder="${B2('Что не так или что улучшить?|Nima işlamadi yoki nimani yaxşilaş kerak?')}"></textarea><button class="btn" data-s>${B2('Отправить|Yuboriş')}</button>`:`<p class="mut">${B2('Чтобы отправить отзыв, войдите в аккаунт.|Fikr yuboriş uçun akkauntga kiring.')}</p>`}<p role="status"></p><button class="btn alt" data-x>${B2('Закрыть|Yopiş')}</button>`;
+  d.querySelector('[data-x]').onclick=()=>d.close();d.onclose=()=>d.remove();
+  const b=d.querySelector('[data-s]');if(b)b.onclick=async()=>{const t=d.querySelector('textarea'),m=d.querySelector('[role=status]'),x=t.value.trim();if(!x)return;b.disabled=true;
+    try{const F=await FBP;await F.FS.setDoc(F.FS.doc(F.db,'feedback/'+Date.now()+'_'+S.id),{uid:S.id,nick:S.u.nick,text:x.slice(0,500),page:S.scr,t:Date.now()});t.value='';m.textContent=B2('Спасибо! Отзыв отправлен.|Rahmat! Fikr yuborildi.')}catch(e){m.textContent=B2('Не удалось отправить. Повторите позже.|Yuborib bölmadi. Keyinroq urinib köring.')}b.disabled=false};
+  document.body.appendChild(d);d.showModal()}
+{const b=document.createElement('button');b.id='demo';b.type='button';b.textContent='🚧 Демо';b.onclick=demoDlg;document.body.appendChild(b)}
 function render(){
   getBar();
   {const ak=actKey();if(ak!==S.lak){S.lak=ak;beat();ntLoad()}}
