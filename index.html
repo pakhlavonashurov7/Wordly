@@ -899,10 +899,13 @@ function chCount(id,g,live){const u=S.u;if(!u||!g||g.st!=='done'||(u.chs||[]).in
   u.chs=[...(u.chs||[]),id];u['ch'+r]=(u['ch'+r]||0)+1;u.chr=Math.max(100,(u.chr||1000)+(r==='w'?20:r==='l'?-15:5));
   if(live&&r==='w')win(B2('Победа!|Ğalaba!'),B2('Шахматный рейтинг: |Şaxmat reytingi: ')+u.chr,'a4');saveU()}
 function demoDlg(){const d=document.createElement('dialog');d.id='fb';
-  d.innerHTML=`<h2>${B2('Демо-версия|Demo versiya')}</h2><p>${B2('Сайт находится в разработке, возможны ошибки. Если заметили неполадку, оставьте отзыв.|Sayt işlab çiqilmoqda, xatolar böliş mumkin. Nosozlik körsangiz, fikr qoldiring.')}</p>${S.u&&S.id?`<textarea maxlength="500" aria-label="${B2('Отзыв|Fikr')}" placeholder="${B2('Что не так или что улучшить?|Nima işlamadi yoki nimani yaxşilaş kerak?')}"></textarea><button class="btn" data-s>${B2('Отправить|Yuboriş')}</button>`:`<p class="mut">${B2('Чтобы отправить отзыв, войдите в аккаунт.|Fikr yuboriş uçun akkauntga kiring.')}</p>`}<p role="status"></p><button class="btn alt" data-x>${B2('Закрыть|Yopiş')}</button>`;
+  d.innerHTML=`<h2>${B2('Демо-версия|Demo versiya')}</h2><p>${B2('Сайт находится в разработке, возможны ошибки. Если заметили неполадку, оставьте отзыв.|Sayt işlab çiqilmoqda, xatolar böliş mumkin. Nosozlik körsangiz, fikr qoldiring.')}</p><textarea maxlength="500" aria-label="${B2('Отзыв|Fikr')}" placeholder="${B2('Что не так или что улучшить?|Nima işlamadi yoki nimani yaxşilaş kerak?')}"></textarea><button class="btn" data-s>${B2('Отправить в Telegram|Telegram orqali yuboriş')}</button><button class="btn alt" data-x>${B2('Закрыть|Yopiş')}</button>`;
   d.querySelector('[data-x]').onclick=()=>d.close();d.onclose=()=>d.remove();
-  const b=d.querySelector('[data-s]');if(b)b.onclick=async()=>{const t=d.querySelector('textarea'),m=d.querySelector('[role=status]'),x=t.value.trim();if(!x)return;b.disabled=true;
-    try{const F=await FBP;await F.FS.setDoc(F.FS.doc(F.db,'feedback/'+Date.now()+'_'+S.id),{uid:S.id,nick:S.u.nick,text:x.slice(0,500),page:S.scr,t:Date.now()});t.value='';m.textContent=B2('Спасибо! Отзыв отправлен.|Rahmat! Fikr yuborildi.')}catch(e){m.textContent=B2('Не удалось отправить. Повторите позже.|Yuborib bölmadi. Keyinroq urinib köring.')}b.disabled=false};
+  d.querySelector('[data-s]').onclick=()=>{const x=d.querySelector('textarea').value.trim().slice(0,500);if(!x)return d.querySelector('textarea').focus();
+    const msg='Отзыв Wordly'+(S.u?' от '+S.u.nick:'')+' ('+S.scr+'): '+x;
+    window.open('https://t.me/WaitAhaha?text='+encodeURIComponent(msg),'_blank','noopener');
+    if(S.u&&S.id)FBP.then(F=>F.FS.setDoc(F.FS.doc(F.db,'feedback/'+Date.now()+'_'+S.id),{uid:S.id,nick:S.u.nick,text:x,page:S.scr,t:Date.now()})).catch(()=>{});
+    d.close()};
   document.body.appendChild(d);d.showModal()}
 {const b=document.createElement('button');b.id='demo';b.type='button';b.textContent='🚧 Демо';b.onclick=demoDlg;document.body.appendChild(b)}
 function render(){
