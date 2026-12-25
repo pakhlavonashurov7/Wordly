@@ -615,7 +615,7 @@ function bHTML(w){
   const q=S.q,L=S.u.lang,B=base(),ch=[...w[LG[L].i].replace(/ /g,'')];
   if(!q.tiles){q.tiles=shuf(ch.map((_,i)=>i));q.built=[]}
   const dn=q.pick!==null,bt=q.built.map(i=>ch[i]).join('');
-  return`<div class="bar"><i style="width:${q.n/q.ids.length*100}%"></i></div><p class="mut c" style="margin:12px 0 0">Составьте слово: <b>${w[LG[B].i]}</b></p><div class="card c"><div class="big" dir="${dir(L)}" style="min-height:3rem">${bt||'…'}</div>${dn&&q.pick<0?`<p class="err">Верно: ${w[LG[L].i]}</p>`:''}</div><div class="row" dir="${dir(L)}" style="justify-content:center;flex-wrap:wrap;margin-top:14px">${q.tiles.map(i=>`<button class="opt" style="width:auto;margin:0;min-width:52px" data-a="tile" data-v="${i}" ${dn||q.built.includes(i)?'disabled':''}>${ch[i]}</button>`).join('')}</div>${dn?`<button class="btn" data-a="next">Дальше</button>`:`<button class="btn alt" data-a="undo">Стереть</button>`}`;
+  return`<div class="bar"><i style="width:${q.n/q.ids.length*100}%"></i></div><p class="mut c" style="margin:12px 0 0">Составьте слово: <b>${w[LG[B].i]}</b></p><div class="card c"><div class="big" dir="${dir(L)}" style="min-height:3rem">${bt||'…'}</div>${dn&&q.pick<0?`<p class="err">Верно: ${w[LG[L].i]}</p>`:''}</div><div class="row" dir="${dir(L)}" style="justify-content:center;flex-wrap:wrap;margin-top:14px">${q.tiles.map(i=>`<button class="opt" style="width:auto;margin:0;min-width:52px${q.built.includes(i)?';visibility:hidden':''}" data-a="tile" data-v="${i}" ${dn||q.built.includes(i)?'disabled':''}>${ch[i]}</button>`).join('')}</div>${dn?`<button class="btn" data-a="next">Дальше</button>`:`<button class="btn alt" data-a="undo">Стереть</button>`}`;
 }
 function qHTML(){
   const q=S.q,L=S.u.lang,B=base();
