@@ -132,6 +132,12 @@ nav button:nth-child(4n+2) .ic{color:#e0604a}
 nav button:nth-child(4n+3) .ic{color:#139c8f}
 nav button:nth-child(4n) .ic{color:#9266e8}
 nav button[aria-current=page]{background:color-mix(in srgb,var(--acc) 30%,var(--sf))}
+details.ch{margin-top:12px}details.ch>summary{display:flex;justify-content:space-between;gap:10px;padding:14px;border:2px solid var(--ln);border-radius:16px;background:var(--sf);cursor:pointer}
+dialog#onb{width:min(92vw,440px);max-height:90vh;overflow:auto;border:0;border-radius:20px;padding:18px;background:var(--sf);color:var(--ink)}
+dialog#win{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:24px;background:var(--sf);color:var(--ink);text-align:center;overflow:hidden}
+dialog#win[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}dialog#win .btn{max-width:360px;z-index:1}
+.conf i{position:absolute;top:-20px;width:9px;height:15px;animation:fall 3s linear infinite;pointer-events:none}@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.conf{display:none}}
 </style>
 <script>window.FBP=new Promise(r=>{window.FBres=r});</script>
 <script type="module">
@@ -269,6 +275,7 @@ async function loadRank(){
   const r=S.rk,db=S.db;if(!db)return render();
   const g=async q=>(await q.get()).docs.map(d=>({id:d.id,...d.data()}));
   try{
+    if(r.tab==='chs'){const F=await FBP,q=k=>F.FS.getDocs(F.FS.query(F.FS.collection(F.db,'chess'),F.FS.where(k,'==',S.id))),[x,y]=await Promise.all([q('wid'),q('bid')]);[...x.docs,...y.docs].forEach(d=>chCount(d.id,d.data()));await sync();r.rows=(await g(db.collection('profiles').orderBy('chr','desc').limit(30)));r.rows.sort((a,b)=>b.chr-a.chr);return render()}
     if(r.tab==='all')r.rows=await g(db.collection('profiles').orderBy('xp','desc').limit(30));
     else if(r.tab==='cls'){
       r.cls=(await Promise.all(S.u.classes.map(async c=>{const s=await db.doc('classes/'+c).get();return s.exists?{code:c,name:String(s.data().name),tid:s.data().tid,teacher:s.data().teacher,hw:(s.data().hw||[]).filter(h=>LG[h.l]&&TH[h.i])}:null}))).filter(Boolean);
@@ -291,7 +298,7 @@ async function attach(uid,nick){
   const s=await S.db.doc('profiles/'+uid).get();
   const us=F.auth.currentUser,g=us&&us.providerData.some(p=>p.providerId==='google.com');
   if(s.exists)S.u=s.data();
-  else if(g){S.u=await googleProfile(us);norm();await sync();return}
+  else if(g){S.u=await googleProfile(us);ls.s('poly-onb','1');norm();await sync();return}
   else if(!S.u)S.u={nick,lang:null,langs:[],xp:0,done:{},ach:[],team:0,role:'student',classes:[],friends:[]};
   norm();
 }
@@ -307,7 +314,7 @@ async function auth(){
     if(S.mode==='up'){
       const c=await F.A.createUserWithEmailAndPassword(F.auth,email,p);
       S.u={nick:n,fname:fn,lname:ln,full:fn+' '+ln,nickAt:0,lang:null,langs:[],xp:0,done:{},ach:[],team:0,role:S.role,classes:[],friends:[]};
-      await attach(c.user.uid,n);saveU();
+      await attach(c.user.uid,n);saveU();ls.s('poly-onb','1');
     }else{
       const c=await F.A.signInWithEmailAndPassword(F.auth,email,p);
       await attach(c.user.uid,n);
@@ -662,7 +669,7 @@ async function beat(){if(!S.db||!S.u||document.hidden)return;try{const F=await F
  const q=await F.FS.getDocs(F.FS.query(F.FS.collection(F.db,'chess'),F.FS.where('bid','==',S.id)));S.seenInv=S.seenInv||{};
  q.docs.forEach(d=>{const g=d.data();if(g.st==='invite'&&Date.now()-g.t<864e5&&!S.seenInv[d.id]){S.seenInv[d.id]=1;note(g.wn+' '+B2('приглашает вас в шахматы|sizni shaxmatga taklif qilmoqda'),()=>{S.scr='rank';S.rk.tab='fr';render();loadRank()})}})}catch(e){}}
 setInterval(beat,45000);document.addEventListener('visibilitychange',beat);
-async function chOpen(id){const F=await FBP;if(S.chUn)S.chUn();S.chId=id;S.cs=null;S.ch=null;S.scr='chess';render();S.chUn=F.FS.onSnapshot(F.FS.doc(F.db,'chess/'+id),sn=>{if(sn.exists()){S.ch=sn.data();if(S.scr==='chess')render()}})}
+async function chOpen(id){const F=await FBP;if(S.chUn)S.chUn();S.chId=id;S.cs=null;S.ch=null;S.scr='chess';render();S.chUn=F.FS.onSnapshot(F.FS.doc(F.db,'chess/'+id),sn=>{if(sn.exists()){S.ch=sn.data();chCount(id,S.ch,true);if(S.scr==='chess')render()}})}
 function frHTML(){const r=S.rk,fr=(r.rows||[]).filter(p=>p.id!==S.id),gm=r.games||[];
  const gh=gm.map(g=>{const me=g.wid===S.id,o=me?g.bn:g.wn,bt=(a,t)=>`<button class='say' data-a='${a}' data-v='${g.id}'>${t}</button>`;let tx,b;
   if(g.st==='invite'&&!me){tx=B2('приглашает вас в шахматы|sizni shaxmatga taklif qilmoqda');b=bt('chacc',B2('Принять|Qabul qiliş'))+bt('chdec',B2('Отклонить|Rad etiş'))}
@@ -765,9 +772,11 @@ function view(){
   <p class="mut c" style="margin-top:14px">Аккаунт сохраняется в облаке: входите с любого устройства.</p>${instHTML()}`;
   if(S.scr==='pick')return`<h1>Привет, ${esc(u.nick)}!</h1><p class="mut">Какой язык хотите изучать?</p>`+uiSwitch()+Object.keys(LG).filter(l=>l!==UI()).map(l=>`<button class="node" data-a="lang" data-v="${l}"><i class="fg">${FLAG[l]||l.toUpperCase()}</i><b dir="${dir(l)}">${LG[l].n}</b></button>`).join('');
   if(S.scr==='home'){
-    const d=u.done[u.lang]||[];
-    return`<div class="row"><h1>${LG[u.lang].n}</h1><button class="say" data-a="chlang">Сменить язык</button></div><p class="mut">Очки: ${u.xp}. Пройдено уроков: ${d.length} из ${TH.length}.</p>${goalCard()}${testNodes()}<button class="node" data-a="memo"><i>${ic('layers',24)}</i><span><b>Мини-игра: Пары</b><br><span class="mut">Найдите слово и перевод</span></span></button><button class="node" data-a="tf"><i>${ic('circle-check',24)}</i><span><b>Мини-игра: Верно?</b><br><span class="mut">Правильный ли перевод</span></span></button><button class="node" data-a="gram"><i>${ic('book',24)}</i><span><b>Мини-уроки</b><br><span class="mut">Грамматика с упражнениями</span></span></button><h2 class="hi" style="margin-top:14px">${ic('languages',24,'var(--pri)')} Алфавит</h2>`+alphaNodes()+`<h2 class="hi" style="margin-top:18px">${ic('pencil',22,'var(--pri)')} Слова</h2>`+
-    TH.map((t,i)=>{const dn=d.includes(i),lk=i>0&&!d.includes(i-1);return`<button class="node ${dn?'done':''} ${lk?'lock':''}" ${lk?'disabled':''} data-a="les" data-v="${i}"><i>${dn?ic('check',24,'',3):i+1}</i><span><b>Урок ${i+1}: ${t[0]}</b><br><span class="mut">4 слова и тест</span></span></button>`}).join('');
+    const d=u.done[u.lang]||[],nx=TH.findIndex((t,i)=>!d.includes(i)),cur=Math.floor((nx<0?0:nx)/4);
+    const node=(t,i)=>{const dn=d.includes(i),lk=i>0&&!d.includes(i-1)&&!dn;return`<button class="node ${dn?'done':''} ${lk?'lock':''}" ${lk?'disabled':''} data-a="les" data-v="${i}"><i>${dn?ic('check',24,'',3):i+1}</i><span><b>Урок ${i+1}: ${t[0]}</b><br><span class="mut">4 слова и тест</span></span></button>`};
+    let ch='';for(let c=0;c*4<TH.length;c++){const part=TH.slice(c*4,c*4+4),n=part.filter((t,k)=>d.includes(c*4+k)).length;ch+=`<details class="ch" ${c===cur?'open':''}><summary><b>${B2('Глава|Bob')} ${c+1}</b><span class="mut">${n}/${part.length}</span></summary>${part.map((t,k)=>node(t,c*4+k)).join('')}</details>`}
+    return`<div class="row"><h1>${LG[u.lang].n}</h1><button class="say" data-a="chlang">Сменить язык</button></div>${goalCard()}${nx>=0?`<button class="btn" data-a="les" data-v="${nx}">${B2('Продолжить: урок|Davom etiş: dars')} ${nx+1}</button>`:''}${ch}<details class="ch"><summary><b>${B2('Игры, тесты и алфавит|Öyinlar, testlar va alifbo')}</b></summary>${testNodes()}<button class="node" data-a="memo"><i>${ic('layers',24)}</i><span><b>Мини-игра: Пары</b><br><span class="mut">Найдите слово и перевод</span></span></button><button class="node" data-a="tf"><i>${ic('circle-check',24)}</i><span><b>Мини-игра: Верно?</b><br><span class="mut">Правильный ли перевод</span></span></button><button class="node" data-a="gram"><i>${ic('book',24)}</i><span><b>Мини-уроки</b><br><span class="mut">Грамматика с упражнениями</span></span></button><h2 class="hi" style="margin-top:14px">${ic('languages',24,'var(--pri)')} Алфавит</h2>`+alphaNodes()+``+
+    `</details>`;
   }
   if(S.scr==='lesson'&&S.les.al){
     const L=u.lang,A=AL[L];
@@ -804,7 +813,7 @@ function view(){
   if(S.scr==='chess')return chessHTML();
   if(S.scr==='rank'){
     const r=S.rk,tab=(k,n)=>`<button class='say' data-a='rk' data-v='${k}' aria-pressed='${r.tab===k}'>${n}</button>`;
-    let h=`<h1 class='hi'>${ic('trophy',28,'#f5a623')} Рейтинг</h1><div class='tg'>${tab('all','Общий')}${tab('cls','Класс')}${tab('fr','Друзья')}${tab('feed','Лента')}</div>`;
+    let h=`<h1 class='hi'>${ic('trophy',28,'#f5a623')} Рейтинг</h1><div class='tg'>${tab('all','Общий')}${tab('cls','Класс')}${tab('fr','Друзья')}${tab('chs',B2('Шахматы|Şaxmat'))}${tab('feed','Лента')}</div>`;
     if(!S.db)return h+`<p class='card'>Рейтинг пока недоступен. Проверьте интернет и войдите снова.</p>`;
     if(r.tab==='cls'){
       h+=u.role==='teacher'?`<input id='cn' placeholder='Название класса' maxlength='30'><button class='btn' data-a='mkcls'>Создать класс</button>`:`<input id='cc' placeholder='Код класса от учителя' maxlength='8'><button class='btn' data-a='joincls'>Вступить в класс</button>`;
@@ -813,6 +822,7 @@ function view(){
     }
     if(r.tab==='fr')h+=`<input id='fn' placeholder='Никнейм друга' maxlength='16'><button class='btn' data-a='addfr'>Добавить в друзья</button>`;
     if(r.msg)h+=`<p class='err' role='status'>${esc(r.msg)}</p>`;
+    if(r.tab==='chs')return h+(r.rows.filter(p=>p.chr).length?`<div class='card'>${r.rows.filter(p=>p.chr).map((p,i)=>`<div class='w' data-a='pv' data-v='${p.id}' style='cursor:pointer'><span>${i+1}. ${esc(p.nick)}<br><span class='mut'>${B2('Победы|Ğalaba')} ${+p.chw||0} · ${B2('ничьи|durang')} ${+p.chd||0} · ${B2('поражения|mağlubiyat')} ${+p.chl||0}</span></span><b>${+p.chr}</b></div>`).join('')}</div>`:`<p class='mut'>${B2('Сыграйте партию с другом, чтобы попасть в рейтинг.|Reytingga kiriş uçun döstingiz bilan öynang.')}</p>`);
     if(r.tab==='feed')return h+feedHTML();
     if(r.tab==='fr')return h+frHTML();
     if(r.tab==='cls')h+=clsHTML();
@@ -868,6 +878,20 @@ setInterval(ntLoad,45000);
 function getBar(){const b=$('#getApp'),d=$('#getDlg');b.hidden=!(['auth','home','prof'].includes(S.scr)&&instHTML());b.textContent='⬇ '+B2('Скачать приложение|Ilovani yuklab oliş');
 b.onclick=()=>{d.innerHTML=instHTML()+`<button class="btn alt" data-x>${B2('Закрыть|Yopiş')}</button>`;d.showModal()};
 d.onclick=e=>{if(e.target.closest('[data-x]'))d.close();else if(e.target.closest('[data-a=inst]')){const p=S.inst;S.inst=null;d.close();if(p)p.prompt()}};}
+const win=(t,x,i)=>(S.win=S.win||[]).push({t,x,i});
+function showWin(){if(!S.u||document.getElementById('win')||!(S.win&&S.win.length))return;const w=S.win.shift(),d=document.createElement('dialog');d.id='win';
+  d.innerHTML=`<div class="conf">${Array.from({length:36},(_,k)=>`<i style="left:${k*29%100}%;animation-delay:${k%9*.18}s;background:hsl(${k*47%360} 85% 60%)"></i>`).join('')}</div>${stk(w.i||'a1',true,150)}<h1>${esc(w.t)}</h1><p>${esc(w.x)}</p><button class="btn">${B2('Продолжить|Davom etiş')}</button>`;
+  d.querySelector('button').onclick=()=>d.close();d.onclose=()=>{d.remove();showWin()};document.body.appendChild(d);d.showModal();snd('win')}
+function onboard(){if(S.scr!=='home'||ls.g('poly-onb')!=='1'||document.getElementById('onb'))return;ls.s('poly-onb','');
+  const d=document.createElement('dialog');d.id='onb';
+  d.innerHTML=`<h2>${B2('Ещё два шага|Yana ikki qadam')}</h2><p class="mut">${B2('Чтобы не пропускать занятия|Darslarni ötkazib yubormaslik uçun')}</p>${instHTML()}<button class="btn" data-n>${B2('Включить уведомления|Xabarnomalarni yoqiş')}</button><p role="status"></p><button class="btn alt" data-x>${B2('Позже|Keyinroq')}</button>`;
+  d.querySelector('[data-x]').onclick=()=>d.close();d.onclose=()=>d.remove();
+  d.querySelector('[data-n]').onclick=async()=>{const m=d.querySelector('[role=status]');try{if(await Notification.requestPermission()!=='granted')throw 0;await pushSave();m.textContent=B2('Уведомления включены|Xabarnomalar yoqildi')}catch(e){m.textContent=B2('Не получилось. На iPhone сначала добавьте сайт на экран «Домой»|Bölmadi. iPhone’da avval saytni bosh ekranga qöşing')}};
+  document.body.appendChild(d);d.showModal()}
+function chCount(id,g,live){const u=S.u;if(!u||!g||g.st!=='done'||(u.chs||[]).includes(id))return;
+  const me=g.wid===S.id?'w':'b',r=g.res==='draw'?'d':g.res===me?'w':'l';
+  u.chs=[...(u.chs||[]),id];u['ch'+r]=(u['ch'+r]||0)+1;u.chr=Math.max(100,(u.chr||1000)+(r==='w'?20:r==='l'?-15:5));
+  if(live&&r==='w')win(B2('Победа!|Ğalaba!'),B2('Шахматный рейтинг: |Şaxmat reytingi: ')+u.chr,'a4');saveU()}
 function render(){
   getBar();
   {const ak=actKey();if(ak!==S.lak){S.lak=ak;beat();ntLoad()}}
@@ -877,7 +901,8 @@ function render(){
   bellUpd();const nv=$('#nav');nv.hidden=!S.u||S.scr==='auth'||S.scr==='pick';
   nv.innerHTML=[['home','Уроки','house'],['dict','Слова','library'],['team','Игра','users'],['rank','Рейтинг','trophy'],['prof','Профиль','user']].map(x=>`<button data-a="go" data-v="${x[0]}" ${(S.scr===x[0]||(S.scr==='lesson'&&x[0]==='home'))?'aria-current="page"':''}><span class="ic">${ic(x[2],24)}</span>${x[1]}</button>`).join('');
   const th=$('#th');if(th)th.setAttribute('aria-label',UI()==='uz'?'Mavzuni almashtirish':'Сменить тему');if(UI()!=='ru'){trDom(ap);trDom(nv)}
-  if(S.pop&&S.pop.length){const d=document.createElement('div');d.className='pop';d.setAttribute('role','status');d.innerHTML=stk(S.pop[0][0],true,48)+`<span><b>${B2('Достижение!|Yutuq!')}</b><br>${S.pop.map(a=>esc(T(B2(a[1])))).join('<br>')}</span>`;S.pop=[];document.body.appendChild(d);snd('win');setTimeout(()=>d.remove(),4500)}
+  if(S.pop&&S.pop.length){S.pop.forEach(a=>win(B2('Достижение!|Yutuq!'),T(B2(a[1])),a[0]));S.pop=[]}
+  showWin();onboard();
 }
 document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,v=t.dataset.v,u=S.u;if(a!=='pick'&&a!=='say'&&a!=='sayq')snd('click');
@@ -941,15 +966,15 @@ document.addEventListener('click',async e=>{
     else{try{let busy=false;if(S.db){const qs=await S.db.collection('profiles').where('nickl','==',n.toLowerCase()).limit(1).get();busy=!qs.empty&&qs.docs[0].id!==S.id}
       if(busy)S.toast=B2('Этот ник уже занят|Bu nik band');else{u.nick=n;u.nickAt=Date.now();saveU();S.toast=B2('Ник изменён|Nik özgartirildi')}}catch(x){S.toast=B2('Не удалось сменить ник|Nikni özgartirib bölmadi')}}}
   else if(a==='memo'){S.mg=newMemo();S.scr='memo'}
-  else if(a==='mflip'){const g=S.mg,k=+v;if(g.lock||g.done||g.open.includes(k)||g.found.includes(k))return;g.open.push(k);if(g.open.length===2){g.moves++;const[x,y]=g.open;if(g.cards[x].id===g.cards[y].id){g.found.push(x,y);g.open=[];snd('ok');if(g.found.length===g.cards.length){g.done=true;saveU();snd('win')}}else{g.lock=true;snd('bad');setTimeout(()=>{g.open=[];g.lock=false;render()},900)}}}
+  else if(a==='mflip'){const g=S.mg,k=+v;if(g.lock||g.done||g.open.includes(k)||g.found.includes(k))return;g.open.push(k);if(g.open.length===2){g.moves++;const[x,y]=g.open;if(g.cards[x].id===g.cards[y].id){g.found.push(x,y);g.open=[];snd('ok');if(g.found.length===g.cards.length){g.done=true;win(B2('Поздравляем!|Tabriklaymiz!'),B2('Все пары найдены|Hamma juftliklar topildi'),'a2');saveU()}}else{g.lock=true;snd('bad');setTimeout(()=>{g.open=[];g.lock=false;render()},900)}}}
   else if(a==='ui'){ls.s('poly-ui',v);if(u){u.ui=v;if(S.q||S.scr==='lesson'){S.q=null;S.les=null;S.scr='home'}if(u.lang===v){u.lang='';S.scr='pick'}saveU()}else{S.f.n=($('#nick')||{}).value||''}}
   else if(a==='tf'){S.tf=newTF();S.scr='tf'}
   else if(a==='tfpick'){const g=S.tf;if(g.pick!==null)return;g.pick=+v;const ok=(g.pick===1)===g.r[g.n].t;if(ok)g.score++;snd(ok?'ok':'bad')}
-  else if(a==='tfnext'){const g=S.tf;g.n++;g.pick=null;if(g.n>=g.r.length){saveU();snd('win')}}
+  else if(a==='tfnext'){const g=S.tf;g.n++;g.pick=null;if(g.n>=g.r.length){win(B2('Поздравляем!|Tabriklaymiz!'),g.score+' / '+g.r.length,'a2');saveU()}}
   else if(a==='gram'){S.gr=null;S.scr='gram'}
   else if(a==='gstart'){S.gr={i:+v,n:-1,score:0,pick:null}}
   else if(a==='gpick'){const g=S.gr,q=GM[u.lang][g.i].q[g.n];if(g.pick!==null)return;g.pick=+v;if(g.pick===q.a){g.score++;snd('ok')}else snd('bad')}
-  else if(a==='gnext'){const g=S.gr,x=GM[u.lang][g.i];if(g.n<0)g.n=0;else{g.n++;g.pick=null;if(g.n>=x.q.length){u.gd=u.gd||{};const d=u.gd[u.lang]||(u.gd[u.lang]=[]);g.fst=!d.includes(g.i);if(g.fst){d.push(g.i);u.xp+=g.score*10+10}else S.toast='Повторение: очки не начисляются';saveU();snd('win')}}}
+  else if(a==='gnext'){const g=S.gr,x=GM[u.lang][g.i];if(g.n<0)g.n=0;else{g.n++;g.pick=null;if(g.n>=x.q.length){u.gd=u.gd||{};const d=u.gd[u.lang]||(u.gd[u.lang]=[]);g.fst=!d.includes(g.i);if(g.fst){d.push(g.i);u.xp+=g.score*10+10}else S.toast='Повторение: очки не начисляются';win(B2('Урок пройден!|Dars tugadi!'),g.score+' / '+x.q.length,'a2');saveU()}}}
   else if(a==='auth'){return auth()}
   else if(a==='google'){return googleIn()}
   else if(a==='level'){S.lt=newLevel();S.scr='level'}
@@ -970,6 +995,7 @@ document.addEventListener('click',async e=>{
   else if(a==='pick'){const q=S.q;if(q.pick!==null)return;q.pick=+v;snd(q.pick===q.ids[q.n]?'ok':'bad');if(q.pick===q.ids[q.n])q.score++;if(q.mode==='team'){emitScore()}}
   else if(a==='next'){const q=S.q;q.n++;q.pick=null;q.opts=null;q.tiles=null;q.built=null;if(q.n>=q.ids.length)snd('win');
     if(q.n>=q.ids.length){
+      if(q.mode!=='team')win(B2('Поздравляем!|Tabriklaymiz!'),B2('Задание выполнено: |Topşiriq bajarildi: ')+q.score+' / '+q.ids.length,'a2');
       if(q.mode==='lesson'){const d=u.done[u.lang]||(u.done[u.lang]=[]);const fst=!d.includes(S.les.i);if(fst){d.push(S.les.i);u.xp+=q.score*10+20;feedPost('les',u.lang)}else S.toast='Повторение: очки не начисляются';saveU()}
       else if(q.mode==='alpha'){const L=u.lang;u.al=u.al||{};const ad=u.al[L]||(u.al[L]=[]);if(!ad.includes(S.les.i)){ad.push(S.les.i);u.xp+=q.score*10+10}else S.toast='Повторение: очки не начисляются';saveU()}else if(q.mode==='review'){S.toast='Повторение: очки не начисляются';saveU()}else{u.xp+=q.score*10;u.team++;saveU()}
     }
